@@ -133,13 +133,13 @@ input { -webkit-user-select: text; user-select: text; }
 
 #banPanel, #fsHelp, #pausePanel, #settingsPanel, #vehPanel, #wshopPanel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px; width: min(360px, calc(100% - 32px)); max-height: min(70%, 520px); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
 #fsHelp { z-index: 27; }
-#pausePanel { z-index: 24; overflow: visible; max-height: none; padding: 22px 20px 20px; animation: pDrop .5s cubic-bezier(.2, 1.3, .35, 1) both; }
+#pausePanel { z-index: 24; overflow: visible; max-height: none; padding: 16px 20px 20px; animation: pDrop .5s cubic-bezier(.2, 1.3, .35, 1) both; }
 #pausePanel.out { animation: pLift .26s cubic-bezier(.5, 0, .9, .4) both; }
 #pausePanel .pView { display: flex; flex-direction: column; gap: 12px; }
 #pausePanel .pView[hidden] { display: none !important; }
 #pausePanel .pHead { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 4px; }
 #pausePanel .pGame { font-weight: 800; color: var(--muted); font-size: 15px; min-height: 1em; }
-#pausePanel h2 { text-align: center; font-size: 30px; }
+#pausePanel h2 { text-align: center; font-size: 30px; line-height: 1; }
 .pBtn { width: 100%; padding: 13px 12px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 #pMain .pBtn { animation: pRise .38s cubic-bezier(.2, 1.2, .4, 1) both; }
 #pMain .pBtn:nth-of-type(1) { animation-delay: .12s; } #pMain .pBtn:nth-of-type(2) { animation-delay: .17s; } #pMain .pBtn:nth-of-type(3) { animation-delay: .22s; } #pMain .pBtn:nth-of-type(4) { animation-delay: .27s; }
@@ -173,6 +173,54 @@ input { -webkit-user-select: text; user-select: text; }
 @keyframes wOut { from { transform: none; } to { transform: translateY(101%); } }
 @keyframes wName { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 /* Start-Karte: Name und Ziel des Spiels */
+/* Spiele-Übersicht: Empfohlen-Banner, Reihen zum Wischen, Suche */
+#tab-games .oldList { display: none !important; }
+#hub { display: flex; flex-direction: column; gap: 14px; }
+.hubSearch { display: flex; align-items: center; gap: 8px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); padding: 0 12px; box-shadow: 3px 3px 0 var(--ink); }
+.hubSearch svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.hubSearch input { flex: 1; min-width: 0; border: 0; background: none; font: 700 16px var(--body); padding: 10px 0; color: var(--ink); outline: none; }
+.hero { position: relative; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; box-shadow: 4px 4px 0 var(--ink); aspect-ratio: 16 / 9; background: var(--ink); cursor: pointer; }
+.hero .hSlide { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; pointer-events: none; }
+.hero .hSlide.on { opacity: 1; pointer-events: auto; z-index: 1; }
+.hero img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.08); transition: transform 6s linear; }
+.hero .hSlide.on img { transform: scale(1); }
+.hero .hShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(29, 42, 68, 0) 35%, rgba(29, 42, 68, .9) 100%); }
+.hero .hTag { position: absolute; left: 10px; top: 10px; background: var(--gold); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 10px; font: 800 12px var(--body); box-shadow: 2px 2px 0 var(--ink); }
+.hero .hText { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; align-items: flex-end; gap: 10px; }
+.hero .hText div { flex: 1; min-width: 0; }
+.hero h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(20px, 5.5vmin, 28px); line-height: 1.05; color: var(--paper); -webkit-text-stroke: 1px var(--ink); text-shadow: 2px 2px 0 var(--ink); }
+.hero p { margin: 2px 0 0; color: #e8eefb; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.hero .btn { flex: none; padding: 7px 16px; }
+.heroDots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
+.heroDots button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); transition: width .25s; }
+.heroDots button[aria-current="true"] { width: 24px; border-radius: 6px; background: var(--accent); }
+.hRow h3 { margin: 0 0 8px; font-family: var(--display); font-weight: 400; font-size: 20px; display: flex; align-items: baseline; gap: 8px; }
+.hRow h3 span { font: 700 13px var(--body); color: var(--muted); }
+.hTiles { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 2px 4px 8px 2px; margin: 0 -4px 0 0; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.hTiles::-webkit-scrollbar { display: none; }
+.tile { flex: none; width: 132px; scroll-snap-align: start; border: 3px solid var(--ink); border-radius: 12px; padding: 0; overflow: hidden; background: var(--c, var(--soft)); box-shadow: 3px 3px 0 var(--ink); text-align: left; display: flex; flex-direction: column; transition: transform .12s, box-shadow .12s; position: relative; }
+.tile:active { transform: translate(2px, 2px) scale(.97); box-shadow: 1px 1px 0 var(--ink); }
+.tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-bottom: 3px solid var(--ink); background: #8fd0f5; }
+.tile b { display: block; padding: 6px 8px 7px; font-family: var(--display); font-weight: 400; font-size: 15px; line-height: 1.1; min-height: 2.2em; }
+.tile .tLock { position: absolute; left: 6px; top: 6px; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 1px 8px; font: 800 11px var(--body); }
+.tile .tFr { position: absolute; right: 6px; top: 6px; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px; font: 800 10px/16px var(--body); }
+#hubFind { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+#hubFind .tile { width: auto; }
+#hubFind p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+html[data-device="phone"] .tile { width: 112px; } html[data-device="phone"] .tile b { font-size: 13px; }
+#infoShade { position: fixed; inset: 0; z-index: 25; background: rgba(29, 42, 68, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fadeIn .2s both; }
+#gameInfo { position: fixed; left: 50%; top: 50%; z-index: 26; width: min(420px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 8px; transform: translate(-50%, -50%); animation: giIn .38s cubic-bezier(.2, 1.3, .4, 1) both; }
+#gameInfo .giPic { position: relative; }
+#gameInfo img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border: 3px solid var(--ink); border-radius: 10px; box-sizing: border-box; background: #8fd0f5; }
+#gameInfo .giTags { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+#gameInfo .giTags span { background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; font: 800 12px var(--body); }
+#gameInfo h2 { margin: 2px 0 0; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.1; }
+#gameInfo .giGoal { margin: 0; font-weight: 800; }
+#gameInfo .giDesc { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+#gameInfo .giRow { display: flex; gap: 10px; margin-top: 4px; }
+#gameInfo .giRow .btn { flex: 1; padding: 11px; font-size: 17px; }
+#gameInfo .giRow .btn.primary { flex: 2; }
+@keyframes giIn { from { opacity: 0; transform: translate(-50%, -44%) scale(.92); } to { opacity: 1; transform: translate(-50%, -50%); } }
 /* Start-Karte: klein und passend zu jedem Bildschirm (Größe wächst mit der kürzeren Bildschirmseite) */
 #goalCard { position: fixed; left: 50%; top: 112px; transform: translateX(-50%); z-index: 22; pointer-events: none; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); padding: .4em .9em .45em; text-align: center; width: max-content; max-width: min(400px, 64vw, calc(100% - 32px)); box-sizing: border-box; font-size: clamp(11px, 0.9vmin + 7px, 15px); animation: gcIn .45s cubic-bezier(.2, 1.4, .4, 1) both; }
 #goalCard.out { animation: gcOut .3s ease-in both; }
@@ -270,6 +318,9 @@ body.editing #stickZone { display: none; }
 /* Touch */
 #stick { position: absolute; left: max(24px, env(safe-area-inset-left, 0px)); bottom: max(70px, calc(env(safe-area-inset-bottom, 0px) + 60px)); width: 120px; height: 120px; border-radius: 50%; background: rgba(255,253,246,.35); border: 3px solid rgba(29,42,68,.6); touch-action: none; }
 #knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
+/* Sprung-Knopf: orange und durchsichtig, beim Drücken kleiner und kräftiger */
+#jumpBtn, #driftBtn { background: rgba(255, 107, 61, .62); color: var(--paper); border: 3px solid rgba(255, 253, 246, .75); box-shadow: 0 0 0 3px rgba(29, 42, 68, .35), 0 4px 10px rgba(29, 42, 68, .25); -webkit-text-stroke: 1px rgba(29, 42, 68, .7); text-shadow: 0 2px 0 rgba(29, 42, 68, .45); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); transition: transform .08s, background .08s, box-shadow .08s; }
+#jumpBtn:active, #driftBtn:active, #jumpBtn.down, #driftBtn.down { transform: scale(.88); background: rgba(255, 107, 61, .92); border-color: var(--paper); box-shadow: 0 0 0 3px rgba(29, 42, 68, .5), 0 0 18px rgba(255, 140, 60, .7); }
 #jumpBtn, #driftBtn { position: absolute; right: max(24px, env(safe-area-inset-right, 0px)); bottom: max(80px, calc(env(safe-area-inset-bottom, 0px) + 70px)); width: 84px; height: 84px; border-radius: 50%; font-family: var(--display); font-size: 18px; touch-action: none; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 50%; height: 70%; touch-action: none; }
 #stick { pointer-events: none; opacity: .45; transition: opacity .15s; }
@@ -408,8 +459,17 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
 
     <div class="tab" id="tab-games">
       <div id="inbox" class="sect" hidden></div>
-      <h2>Was spielst du?</h2>
-      <div class="gameList">
+      <div id="hub">
+        <div class="hubSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><input id="hubQ" type="search" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off"></div>
+        <div id="hubFind" hidden></div>
+        <div id="hubMain">
+          <div id="hubHero" class="hero"></div>
+          <div id="hubDots" class="heroDots"></div>
+          <div id="hubRows"></div>
+        </div>
+      </div>
+      <h2 class="oldList">Was spielst du?</h2>
+      <div class="gameList oldList">
       <div class="game obby">
         <img class="preview" id="prevObby" alt="Vorschau: Himmelsparcours" hidden>
         <h3>Himmelsparcours</h3>
@@ -586,6 +646,15 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
     <p class="pText" id="pConfirmText">Bist du dir sicher? Was du in dieser Runde geschafft hast, geht verloren.</p>
     <div class="pRow"><button class="btn pBtn" id="pNo" type="button"><span>Nein</span></button><button class="btn pBtn danger" id="pYes" type="button"><span id="pYesLabel">Ja, verlassen</span></button></div>
   </div>
+</div>
+<div id="infoShade" hidden></div>
+<div id="gameInfo" class="panel" hidden role="dialog" aria-labelledby="giName">
+  <div class="giPic"><img id="giImg" alt=""><div class="giTags" id="giTags"></div></div>
+  <h2 id="giName"></h2>
+  <p class="giGoal" id="giGoal"></p>
+  <p class="giDesc" id="giDesc"></p>
+  <p class="giLock small err" id="giLock" hidden></p>
+  <div class="giRow"><button class="btn" id="giBack" type="button">Zurück</button><button class="btn primary" id="giPlay" type="button">Spielen</button></div>
 </div>
 <div id="goalCard" hidden><div class="gcName" id="gcName"></div><div class="gcGoal" id="gcGoal"></div></div>
 <div id="wipe" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><div id="wipeName"></div></div>
@@ -2250,7 +2319,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-28.7';
+const BUILD = '2026-11-28.8';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2432,6 +2501,12 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
 $('downBtn').addEventListener('pointerdown', e => { e.preventDefault(); keys.TouchDown = true; });
 $('driftBtn').addEventListener('pointerdown', e => { e.preventDefault(); keys.TouchDrift = true; $('driftBtn').setPointerCapture(e.pointerId); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('driftBtn').addEventListener(ev, () => { keys.TouchDrift = false; });
+// sichtbar gedrückt, solange der Finger draufliegt
+for (const id of ['jumpBtn', 'driftBtn']) {
+  const el = $(id);
+  el.addEventListener('pointerdown', () => el.classList.add('down'));
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) el.addEventListener(ev, () => el.classList.remove('down'));
+}
 $('hitBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (isAdmin() && powers.hammer) hammerAction(); });
 
 // ======================================================================
@@ -5914,6 +5989,7 @@ function renderGames() {
   const srv = typeof NET !== 'undefined' && NET.me && NET.me.mail ? NET.me.mail : [];
   box.hidden = !mine.length && !srv.length;
   if (mine.length || srv.length) $('tab-games').scrollTop = 0;
+  if (window.__hubReady) renderHub();
   box.innerHTML = '';
   for (const text of srv) {
     const d = document.createElement('div'); d.className = 'mail';
@@ -6372,7 +6448,9 @@ function showGoal(m) {
 }
 function enterPlayNow(m) {
   if (isBanned(m, profile.name) || !ageOk(m)) { renderGames(); return; }
+  if ($('gameInfo')) { $('gameInfo').hidden = true; $('infoShade').hidden = true; }
   showGoal(m);
+  { const g = isRace(m) ? 'race' : m; if (GAMES[g]) store.set('klotzwelt-zuletzt', [g, ...hubRecent().filter(x => x !== g)].slice(0, 8)); }
   mode = m; lastGame = m;
   document.body.className = m;
   tryOn = null; rebuildAvatar();
@@ -6487,6 +6565,80 @@ document.querySelectorAll('#trickBtns [data-tk]').forEach(b => {
 // Karten der neuen Spiele
 $('miniCards').innerHTML = Object.entries(MINI).map(([k, g]) => `<div class="game" style="background:${g.color}"><img class="preview" id="prev_${k}" alt="Vorschau: ${g.name}" hidden><h3>${g.name}</h3><p>${g.desc}${g.solo ? '' : ' Mit Freunden noch lustiger!'}</p><button class="btn primary" id="play_${k}">Spielen</button></div>`).join('');
 for (const k of Object.keys(MINI)) $('play_' + k).onclick = () => enterPlay(k);
+// ---------- Spiele-Übersicht (Hub) ----------
+const HUB_ORIG = { obby: 'Obby', build: 'Build', race: 'Race', skate: 'Skate', fight: 'Fight', blaster: 'Blaster', horror: 'Horror' };
+const HUB_ROWS = [
+  ['Beliebt', 'die meistgespielten', ['obby', 'skate', 'race', 'tag', 'lava', 'soccer', 'blaster', 'zombie', 'horror']],
+  ['Mit Freunden', 'zusammen am lustigsten', ['chairs', 'potato', 'zombie', 'snow', 'sumo', 'tag', 'balloon', 'pirate', 'rush', 'soccer']],
+  ['Springen und Klettern', 'hoch hinaus', ['obby', 'tower', 'lava', 'trampo', 'moon', 'fall', 'sprint', 'dino']],
+  ['Action', 'schnell und wild', ['blaster', 'fight', 'dino', 'pirate', 'targets', 'duel', 'snow', 'sumo']],
+  ['Knobeln und Geschick', 'mit Köpfchen', ['maze', 'stack', 'treasure', 'colors', 'ochs', 'pumpkin', 'rush']],
+  ['Bauen und Fahren', 'deine Welt', ['build', 'race', 'skate']]
+];
+const hubBtn = k => $(HUB_ORIG[k] ? 'play' + HUB_ORIG[k] : 'play_' + k);
+const hubImg = k => { const i = $(HUB_ORIG[k] ? 'prev' + HUB_ORIG[k] : 'prev_' + k); return i && i.src && !i.hidden ? i.src : ''; };
+const hubColor = k => { const c = hubBtn(k).closest('.game'); return c ? getComputedStyle(c).backgroundColor : ''; };
+const hubLock = k => { const b = hubBtn(k); return b.disabled ? b.textContent : ''; };
+const hubSolo = k => MINI[k] ? !!MINI[k].solo : ['build', 'horror'].includes(k);
+function hubRecent() { const r = store.get('klotzwelt-zuletzt', []); return Array.isArray(r) ? r.filter(k => GAMES[k]) : []; }
+function hubTile(k) {
+  const lock = hubLock(k), img = hubImg(k);
+  return `<button class="tile" type="button" data-g="${k}" style="--c:${hubColor(k)}">${img ? `<img src="${img}" alt="" loading="lazy">` : '<img alt="">'}${lock ? `<span class="tLock">${esc(lock)}</span>` : ''}${!hubSolo(k) ? '<span class="tFr">Freunde</span>' : ''}<b>${esc(GAMES[k])}</b></button>`;
+}
+let heroList = [], heroI = 0, heroT = null;
+function renderHub() {
+  const rows = [], rec = hubRecent();
+  if (rec.length) rows.push(['Zuletzt gespielt', 'weiter, wo du warst', rec.slice(0, 8)]);
+  for (const r of HUB_ROWS) rows.push(r);
+  $('hubRows').innerHTML = rows.map(([t, sub, ks]) => `<div class="hRow"><h3>${t} <span>${sub}</span></h3><div class="hTiles">${ks.map(hubTile).join('')}</div></div>`).join('');
+  document.querySelectorAll('#hubRows .hTiles').forEach(dragScroll);
+  // Empfohlen: jeden Tag eine andere Auswahl
+  if (!heroList.length) {
+    const all = Object.keys(GAMES).filter(k => hubImg(k)), day = Math.floor(Date.now() / 864e5);
+    let sd = day; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    heroList = all.map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
+  }
+  $('hubHero').innerHTML = heroList.map((k, i) => `<div class="hSlide${i === heroI ? ' on' : ''}" data-g="${k}"><img src="${hubImg(k)}" alt=""><div class="hShade"></div><span class="hTag">Empfohlen</span><div class="hText"><div><h3>${esc(GAMES[k])}</h3><p>${esc(goalText(k))}</p></div><button class="btn primary" type="button" data-play="${k}">Spielen</button></div></div>`).join('');
+  $('hubDots').innerHTML = heroList.map((k, i) => `<button type="button" aria-label="${esc(GAMES[k])}" aria-current="${i === heroI}" data-i="${i}"></button>`).join('');
+  hubSearch();
+  clearInterval(heroT); heroT = setInterval(() => { if (mode === 'menu' && currentTab === 'games' && !document.hidden) heroGo(heroI + 1); }, 5000);
+}
+function heroGo(i) {
+  heroI = (i + heroList.length) % heroList.length;
+  $('hubHero').querySelectorAll('.hSlide').forEach((e, j) => e.classList.toggle('on', j === heroI));
+  $('hubDots').querySelectorAll('button').forEach((e, j) => e.setAttribute('aria-current', String(j === heroI)));
+}
+function hubSearch() {
+  const q = $('hubQ').value.trim().toLowerCase(), f = $('hubFind');
+  f.hidden = !q; $('hubMain').hidden = !!q;
+  if (!q) return;
+  const ks = Object.keys(GAMES).filter(k => (GAMES[k] + ' ' + goalText(k)).toLowerCase().includes(q));
+  f.innerHTML = ks.length ? ks.map(hubTile).join('') : '<p>Kein Spiel gefunden.</p>';
+}
+$('hubQ').addEventListener('input', hubSearch);
+// Antippen eines Spiels: Info-Fenster mit großem Bild, Beschreibung und Spielen-Knopf
+let infoGame = null;
+function openInfo(k) {
+  infoGame = k; const b = hubBtn(k), card = b.closest('.game'), lockNote = card && card.querySelector('.lock');
+  $('giImg').src = hubImg(k); $('giName').textContent = GAMES[k]; $('giGoal').textContent = goalText(k);
+  const p = card && card.querySelector('p:not(.lock)'); $('giDesc').innerHTML = p ? p.innerHTML : '';
+  $('giTags').innerHTML = `<span>${hubSolo(k) ? 'Allein' : 'Mit Freunden'}</span>${GAME_AGE[k] ? `<span>Ab ${GAME_AGE[k]}</span>` : ''}`;
+  $('giLock').hidden = !(lockNote && !lockNote.hidden); $('giLock').textContent = lockNote ? lockNote.textContent : '';
+  $('giPlay').textContent = b.textContent; $('giPlay').disabled = b.disabled;
+  $('infoShade').hidden = false; $('gameInfo').hidden = false; $('giPlay').focus({ preventScroll: true });
+}
+function closeInfo() { $('infoShade').hidden = true; $('gameInfo').hidden = true; infoGame = null; }
+$('giBack').onclick = closeInfo; $('infoShade').onclick = closeInfo;
+$('giPlay').onclick = () => { const k = infoGame; closeInfo(); if (k) hubBtn(k).click(); };
+$('tab-games').addEventListener('click', e => {
+  const play = e.target.closest('[data-play]'); if (play) { e.stopPropagation(); const k = play.dataset.play; if (hubBtn(k).disabled) openInfo(k); else hubBtn(k).click(); return; }
+  const dot = e.target.closest('#hubDots button'); if (dot) { heroGo(+dot.dataset.i); return; }
+  const t = e.target.closest('[data-g]'); if (t) openInfo(t.dataset.g);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gameInfo').hidden) closeInfo(); });
+window.__hubReady = true;
+// Wischen über das Empfohlen-Banner
+{ let x0 = null; const h = $('hubHero'); h.addEventListener('pointerdown', e => { x0 = e.clientX; }); h.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 40) { heroGo(heroI + (e.clientX < x0 ? 1 : -1)); h._swiped = true; setTimeout(() => { h._swiped = false; }, 50); } x0 = null; }); h.addEventListener('click', e => { if (h._swiped) { e.stopPropagation(); e.preventDefault(); } }, true); }
 $('playFight').onclick = () => enterPlay('fight');
 $('playBlaster').onclick = () => enterPlay('blaster');
 $('vehCancel').onclick = () => { $('vehPanel').hidden = true; };
@@ -6959,20 +7111,23 @@ function previewShot(setup, pos, look) {
     if (thumbR) { thumbR.setSize(160, 160); thumbCam.aspect = 1; thumbCam.fov = 35; thumbCam.updateProjectionMatrix(); } }
 }
 function setPreview(id, url) { const img = $(id); if (url) { img.src = url; img.hidden = false; } }
-setPreview('prevObby', previewShot(() => { buildObby(); P.pos.set(-2, 0, -10); P.facing = Math.PI * 0.8; }, [9, 9, 0], [0, 3, -28]));
-setPreview('prevFight', previewShot(() => { buildFight(); P.pos.set(0, RING_Y, 1.2); P.facing = Math.PI; fight.foe.pos.set(0, RING_Y, -0.6); updateFight(0); }, [5, 4.2, 4], [0, 2, 0]));
-setPreview('prevBlaster', previewShot(() => { buildArena(); P.pos.set(0, 0, 14); P.facing = Math.PI; }, [4, 3.5, 20], [0, 1.5, 8]));
-setPreview('prevSkate', previewShot(() => { buildSkate(); P.pos.set(22, 3, 21); skate.air = true; skate.vy = 0; skate.h = Math.PI; updateSkate(0); }, [36, 9, 32], [16, 2, 12]));
-setPreview('prevRace', previewShot(() => { buildRace('race', VEHICLES[4]); race.count = 0; }, () => { const c = race.car, t = TRACK.tan[c.idx]; return [c.pos.x - t.x * 9 + t.z * 5, 6, c.pos.z - t.z * 9 - t.x * 5]; }, () => { const c = race.car; return [c.pos.x, 1, c.pos.z]; }));
-setPreview('prevHorror', previewShot(() => { buildHorror(); updateHorror(0); }, [-8, 20, -4], [-14, 0, -18]));
-setPreview('prevBuild', previewShot(() => { buildSandbox(); P.pos.set(2.5, 0, 6.5); P.facing = Math.PI * 1.1; }, [11, 8, 15], [1, 1.5, -1]));
-// Vorschaubilder der neuen Spiele (einmal pro Version erzeugen, dann gespeichert)
-for (const [k, g] of Object.entries(MINI)) {
-  const key = 'kw-vorschau-' + BUILD + '-' + k;
-  let url = null; try { url = localStorage.getItem(key); } catch (e) {}
-  if (!url) { mg = { key: k }; url = previewShot(() => { mg = MINI[k].build(); mg.key = k; }, g.prev[0], g.prev[1]); try { for (const x of Object.keys(localStorage)) if (x.startsWith('kw-vorschau-') && !x.startsWith('kw-vorschau-' + BUILD)) localStorage.removeItem(x); localStorage.setItem(key, url); } catch (e) {} }
-  setPreview('prev_' + k, url);
+// Vorschaubilder werden gespeichert und nur neu berechnet, wenn sich PREV_VER ändert (schnellerer Start nach Updates)
+const PREV_VER = 'v4';
+function cachedShot(key, make) {
+  const k = 'kw-vorschau-' + PREV_VER + '-' + key; let url = null;
+  try { url = localStorage.getItem(k); } catch (e) {}
+  if (!url) { url = make(); try { for (const x of Object.keys(localStorage)) if (x.startsWith('kw-vorschau-') && !x.startsWith('kw-vorschau-' + PREV_VER)) localStorage.removeItem(x); localStorage.setItem(k, url); } catch (e) {} }
+  return url;
 }
+setPreview('prevObby', cachedShot('prevObby', () => previewShot(() => { buildObby(); P.pos.set(-2, 0, -10); P.facing = Math.PI * 0.8; }, [9, 9, 0], [0, 3, -28])));
+setPreview('prevFight', cachedShot('prevFight', () => previewShot(() => { buildFight(); P.pos.set(0, RING_Y, 1.2); P.facing = Math.PI; fight.foe.pos.set(0, RING_Y, -0.6); updateFight(0); }, [5, 4.2, 4], [0, 2, 0])));
+setPreview('prevBlaster', cachedShot('prevBlaster', () => previewShot(() => { buildArena(); P.pos.set(0, 0, 14); P.facing = Math.PI; }, [4, 3.5, 20], [0, 1.5, 8])));
+setPreview('prevSkate', cachedShot('prevSkate', () => previewShot(() => { buildSkate(); P.pos.set(22, 3, 21); skate.air = true; skate.vy = 0; skate.h = Math.PI; updateSkate(0); }, [36, 9, 32], [16, 2, 12])));
+setPreview('prevRace', cachedShot('prevRace', () => previewShot(() => { buildRace('race', VEHICLES[4]); race.count = 0; }, () => { const c = race.car, t = TRACK.tan[c.idx]; return [c.pos.x - t.x * 9 + t.z * 5, 6, c.pos.z - t.z * 9 - t.x * 5]; }, () => { const c = race.car; return [c.pos.x, 1, c.pos.z]; })));
+setPreview('prevHorror', cachedShot('prevHorror', () => previewShot(() => { buildHorror(); updateHorror(0); }, [-8, 20, -4], [-14, 0, -18])));
+setPreview('prevBuild', cachedShot('prevBuild', () => previewShot(() => { buildSandbox(); P.pos.set(2.5, 0, 6.5); P.facing = Math.PI * 1.1; }, [11, 8, 15], [1, 1.5, -1])));
+// Vorschaubilder der neuen Spiele (einmal pro Version erzeugen, dann gespeichert)
+for (const [k, g] of Object.entries(MINI)) setPreview('prev_' + k, cachedShot(k, () => { mg = { key: k }; return previewShot(() => { mg = MINI[k].build(); mg.key = k; }, g.prev[0], g.prev[1]); }));
 mg = null;
 showMenu();
 // Intro: läuft seit dem Laden, schließt nach etwa 3 Sekunden oder beim Tippen
