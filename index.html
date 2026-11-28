@@ -133,8 +133,75 @@ input { -webkit-user-select: text; user-select: text; }
 
 #banPanel, #fsHelp, #pausePanel, #settingsPanel, #vehPanel, #wshopPanel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px; width: min(360px, calc(100% - 32px)); max-height: min(70%, 520px); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
 #fsHelp { z-index: 27; }
-#pausePanel { z-index: 24; }
-#pausePanel .btn { width: 100%; padding: 12px; font-size: 17px; }
+#pausePanel { z-index: 24; overflow: visible; max-height: none; padding: 22px 20px 20px; animation: pDrop .5s cubic-bezier(.2, 1.3, .35, 1) both; }
+#pausePanel.out { animation: pLift .26s cubic-bezier(.5, 0, .9, .4) both; }
+#pausePanel .pView { display: flex; flex-direction: column; gap: 12px; }
+#pausePanel .pView[hidden] { display: none !important; }
+#pausePanel .pHead { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 4px; }
+#pausePanel .pGame { font-weight: 800; color: var(--muted); font-size: 15px; min-height: 1em; }
+#pausePanel h2 { text-align: center; font-size: 30px; }
+.pBtn { width: 100%; padding: 13px 12px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#pMain .pBtn { animation: pRise .38s cubic-bezier(.2, 1.2, .4, 1) both; }
+#pMain .pBtn:nth-of-type(1) { animation-delay: .12s; } #pMain .pBtn:nth-of-type(2) { animation-delay: .17s; } #pMain .pBtn:nth-of-type(3) { animation-delay: .22s; } #pMain .pBtn:nth-of-type(4) { animation-delay: .27s; }
+.pIc { width: 20px; height: 20px; flex: none; }
+.btn.danger { background: var(--bad); color: var(--paper); }
+#pConfirm { align-items: center; text-align: center; animation: pPop .32s cubic-bezier(.2, 1.3, .4, 1) both; }
+#pConfirm .pText { margin: 0; font-size: 16px; color: var(--muted); font-weight: 700; line-height: 1.35; }
+#pConfirm .pRow { display: flex; gap: 10px; width: 100%; }
+.pWarn { width: 52px; height: 52px; border-radius: 50%; background: var(--gold); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-family: var(--display); font-size: 34px; line-height: 50px; text-align: center; animation: pShake .5s .15s both; }
+#pauseShade { position: fixed; inset: 0; z-index: 23; background: rgba(29, 42, 68, .5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: fadeIn .25s ease both; }
+#pauseShade.out { animation: fadeOut .26s ease both; }
+@keyframes pDrop { from { transform: translate(-50%, calc(-50% - 70vh)); } to { transform: translate(-50%, -50%); } }
+@keyframes pLift { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, calc(-50% - 70vh)); } }
+@keyframes pRise { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes pPop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes pShake { 0% { transform: scale(0) rotate(-20deg); } 55% { transform: scale(1.15) rotate(8deg); } 75% { transform: rotate(-6deg); } 100% { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+/* Übergang beim Betreten und Verlassen eines Spiels */
+#wipe { position: fixed; inset: 0; z-index: 40; display: flex; pointer-events: all; }
+#wipe i { flex: 1; height: 100%; transform: translateY(-101%); border-right: 3px solid var(--ink); }
+#wipe i:nth-child(1) { background: var(--accent); } #wipe i:nth-child(2) { background: var(--gold); } #wipe i:nth-child(3) { background: var(--go); }
+#wipe i:nth-child(4) { background: #3b7de0; } #wipe i:nth-child(5) { background: #8b5cd6; } #wipe i:nth-child(6) { background: #ff6fae; border-right: 0; }
+#wipe.in i { animation: wIn .42s cubic-bezier(.6, 0, .3, 1) both; }
+#wipe.out i { transform: none; animation: wOut .45s cubic-bezier(.6, 0, .3, 1) both; }
+#wipe i:nth-child(2) { animation-delay: .04s !important; } #wipe i:nth-child(3) { animation-delay: .08s !important; } #wipe i:nth-child(4) { animation-delay: .12s !important; } #wipe i:nth-child(5) { animation-delay: .16s !important; } #wipe i:nth-child(6) { animation-delay: .2s !important; }
+#wipeName { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--display); font-size: clamp(34px, 7vw, 64px); color: var(--paper); -webkit-text-stroke: 2px var(--ink); text-shadow: 5px 5px 0 var(--ink); white-space: nowrap; opacity: 0; }
+#wipe.in #wipeName { animation: wName .3s .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+#wipe.out #wipeName { opacity: 1; animation: fadeOut .15s both; }
+@keyframes wIn { from { transform: translateY(-101%); } to { transform: none; } }
+@keyframes wOut { from { transform: none; } to { transform: translateY(101%); } }
+@keyframes wName { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+/* Start-Karte: Name und Ziel des Spiels */
+#goalCard { position: fixed; left: 50%; top: max(112px, calc(env(safe-area-inset-top, 0px) + 106px)); transform: translateX(-50%); z-index: 22; pointer-events: none; background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); padding: 10px 18px 12px; text-align: center; width: max-content; max-width: min(460px, calc(100% - 32px)); box-sizing: border-box; animation: gcIn .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+#goalCard.out { animation: gcOut .35s ease-in both; }
+@media (max-width: 600px) { #goalCard { top: max(150px, calc(env(safe-area-inset-top, 0px) + 144px)); } #goalCard .gcName { font-size: 22px; } #goalCard .gcGoal { font-size: 14px; } }
+#goalCard .gcName { font-family: var(--display); font-size: 26px; line-height: 1.1; color: var(--accent); -webkit-text-stroke: 1px var(--ink); }
+#goalCard .gcGoal { font-weight: 800; font-size: 15px; line-height: 1.3; margin-top: 4px; }
+@keyframes gcIn { from { opacity: 0; transform: translate(-50%, -30px) scale(.85); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes gcOut { to { opacity: 0; transform: translate(-50%, -24px); } }
+/* Intro beim Start */
+#intro { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 42%, #bfe6fb 0%, var(--sky) 55%, #5fb3e6 100%); overflow: hidden; cursor: pointer; }
+#intro.out { animation: inOut .55s cubic-bezier(.6, 0, .3, 1) both; }
+#intro .inStage { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#intro .inBlocks { display: flex; gap: 8px; height: 58px; align-items: flex-end; margin-bottom: 14px; }
+#intro .inBlocks i { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink); animation: inDrop .6s cubic-bezier(.3, 1.5, .5, 1) both, inBob 1.6s 1.1s ease-in-out infinite; }
+#intro .inBlocks i:nth-child(1) { background: var(--accent); animation-delay: .15s, 1.1s; }
+#intro .inBlocks i:nth-child(2) { background: var(--gold); animation-delay: .25s, 1.2s; }
+#intro .inBlocks i:nth-child(3) { background: var(--go); animation-delay: .35s, 1.3s; }
+#intro .inBlocks i:nth-child(4) { background: #3b7de0; animation-delay: .45s, 1.4s; }
+#intro .inBlocks i:nth-child(5) { background: #8b5cd6; animation-delay: .55s, 1.5s; }
+#intro .inBy { font-weight: 800; font-size: clamp(16px, 2.6vw, 22px); color: var(--ink); letter-spacing: .04em; animation: inFade .4s .8s both; }
+#intro .inName { font-family: var(--display); font-size: clamp(58px, 13vw, 120px); line-height: 1; color: var(--paper); -webkit-text-stroke: 3px var(--ink); text-shadow: 6px 6px 0 var(--ink); display: flex; }
+#intro .inName span { display: inline-block; animation: inLetter .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+#intro .inGame { margin-top: 10px; font-family: var(--display); font-size: clamp(20px, 3.4vw, 30px); color: var(--accent); -webkit-text-stroke: 1.5px var(--ink); text-shadow: 3px 3px 0 var(--ink); animation: inFade .4s 1.65s both; }
+#intro .inSkip { position: absolute; bottom: max(18px, env(safe-area-inset-bottom, 0px)); font-weight: 700; font-size: 13px; color: var(--ink); opacity: .55; animation: inFade .4s 1s both; }
+@keyframes inDrop { from { opacity: 0; transform: translateY(-60vh) rotate(-30deg); } to { opacity: 1; transform: none; } }
+@keyframes inBob { 0%, 100% { transform: none; } 50% { transform: translateY(-6px); } }
+@keyframes inFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes inLetter { from { opacity: 0; transform: translateY(40px) scale(.3) rotate(-12deg); } to { opacity: 1; transform: none; } }
+@keyframes inOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { #intro *, #wipe *, #pausePanel, #pausePanel * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 #settingsPanel { z-index: 26; width: min(440px, calc(100% - 32px)); }
 svg.inf { width: 1.55em; height: .8em; vertical-align: -.05em; display: inline-block; }
 #crosshair.hit { background: var(--accent); transform: scale(1.8); }
@@ -479,12 +546,38 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
   <div class="row"><button class="btn" id="vehCancel" type="button">Abbrechen</button><button class="btn primary" id="vehGo" type="button">Los!</button></div>
 </div>
 
+<div id="pauseShade" hidden></div>
 <div id="pausePanel" class="panel" hidden role="dialog" aria-labelledby="pauseTitle">
-  <h2 id="pauseTitle">Pause</h2>
-  <button class="btn primary" id="pResume" type="button">Weiter spielen</button>
-  <button class="btn" id="pSettings" type="button">Einstellungen</button>
-  <button class="btn" id="pLobby" type="button">Zur Lobby</button>
+  <div class="pView" id="pMain">
+    <div class="pHead"><h2 id="pauseTitle">Pause</h2><div class="pGame" id="pGame"></div></div>
+    <button class="btn primary pBtn" id="pResume" type="button"><svg class="pIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><span>Weiter spielen</span></button>
+    <button class="btn pBtn" id="pRestart" type="button"><svg class="pIc" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9"/></svg><span>Runde neu starten</span></button>
+    <button class="btn pBtn" id="pSettings" type="button"><svg class="pIc" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.3 0 1.9l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7a6 6 0 0 1 0-1.9l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1)"/></svg><span>Einstellungen</span></button>
+    <button class="btn pBtn danger" id="pLobby" type="button"><svg class="pIc" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M13 4H6v16h7M10 12h11M17 8l4 4-4 4"/></svg><span>Spiel verlassen</span></button>
+  </div>
+  <div class="pView" id="pConfirm" hidden>
+    <div class="pWarn" aria-hidden="true">!</div>
+    <h2 id="pConfirmTitle">Spiel verlassen?</h2>
+    <p class="pText" id="pConfirmText">Bist du dir sicher? Was du in dieser Runde geschafft hast, geht verloren.</p>
+    <div class="pRow"><button class="btn pBtn" id="pNo" type="button"><span>Nein</span></button><button class="btn pBtn danger" id="pYes" type="button"><span id="pYesLabel">Ja, verlassen</span></button></div>
+  </div>
 </div>
+<div id="goalCard" hidden><div class="gcName" id="gcName"></div><div class="gcGoal" id="gcGoal"></div></div>
+<div id="wipe" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><div id="wipeName"></div></div>
+<div id="intro" aria-label="Klotzwelt wird gestartet">
+  <div class="inStage">
+    <div class="inBlocks"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="inBy">präsentiert von</div>
+    <div class="inName" id="inName"><span style="animation-delay:1.00s">D</span><span style="animation-delay:1.08s">e</span><span style="animation-delay:1.16s">m</span><span style="animation-delay:1.24s">k</span><span style="animation-delay:1.32s">a</span></div>
+    <div class="inGame">Klotzwelt</div>
+  </div>
+  <div class="inSkip">Tippen zum Überspringen</div>
+</div>
+<script>
+// Intro gleich beim Laden zeigen (deckt auch die Ladezeit ab), aber nur einmal pro Start
+(function () { var seen = false; try { seen = sessionStorage.getItem('kw-intro') === '1'; sessionStorage.setItem('kw-intro', '1'); } catch (e) {}
+  if (seen || /[?&]nointro\b/.test(location.search)) document.getElementById('intro').hidden = true; else { window.__introT0 = Date.now(); setTimeout(function () { document.getElementById('intro').hidden = true; }, 9000); } })();
+</script>
 
 <div id="settingsPanel" class="panel" hidden role="dialog" aria-labelledby="setTitle">
   <h2 id="setTitle">Einstellungen</h2>
@@ -1460,7 +1553,7 @@ function rebuildAvatar() {
   const p = avatar.position.clone(), r = avatar.rotation.y;
   renderWho();
   const vis = avatar.visible;
-  scene.remove(avatar); avatar = makeAvatar(currentLook()); avatar.position.copy(p); avatar.rotation.y = r; avatar.visible = vis; scene.add(avatar);
+  scene.remove(avatar); disposeTree(avatar); avatar = makeAvatar(currentLook()); avatar.position.copy(p); avatar.rotation.y = r; avatar.visible = vis; scene.add(avatar);
   syncHammer();
 }
 
@@ -1510,13 +1603,33 @@ function thumbFor(item) {
 // ======================================================================
 let world = null, solids = [], coins = [], movers = [], pads = [], particles = [];
 let spinners = [], fades = [], discs = [], bouncers = [], debris = [], dead = 0, obbyStages = 5;
+// Grafikspeicher freigeben, wenn eine Welt oder Figur weggeworfen wird (sonst wird es nach vielen Runden immer langsamer)
+function disposeTree(root) {
+  if (!root) return;
+  const geos = new Set(), texs = new Set();
+  root.traverse(o => {
+    if (o.geometry) geos.add(o.geometry);
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mt of ms) if (mt) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap']) if (mt[k]) texs.add(mt[k]);
+  });
+  // Geometrien und Bilder, die noch woanders gebraucht werden, lädt three.js beim nächsten Zeichnen einfach neu hoch
+  geos.forEach(g => g.dispose()); texs.forEach(t => t.dispose());
+}
 function clearWorld() {
-  if (world) scene.remove(world);
+  if (world) { scene.remove(world); disposeTree(world); }
   world = new THREE.Group(); scene.add(world);
+  // Was aus der Welt entfernt wird (Schneebälle, Funken, Ballons ...), gibt seinen Grafikspeicher gleich wieder frei
+  world.remove = function (...objs) { THREE.Group.prototype.remove.apply(this, objs); for (const o of objs) if (o && !o.userData.keep) disposeTree(o); return this; };
   solids = []; coins = []; movers = []; pads = []; particles = [];
   setAtmosphere('day'); race = null; horror = null; skate = null; fight = null; arena = null; stopDrone();
   spinners = []; fades = []; discs = []; bouncers = []; debris = []; dead = 0; bots = []; blocks = new Map();
   if (avatar) avatar.visible = true;
+}
+// Unsichtbarer, hoher Zaun um ein Spielfeld: niemand springt mehr über den Rand aus der Welt
+function fence(cx, cz, w, d, h = 14) {
+  for (const [x, z, fw, fd] of [[cx, cz - d / 2 - 0.5, w + 2, 1], [cx, cz + d / 2 + 0.5, w + 2, 1], [cx - w / 2 - 0.5, cz, 1, d], [cx + w / 2 + 0.5, cz, 1, d]]) {
+    const sd = addBox(x, h / 2, z, fw, h, fd, 0xffffff); sd.mesh.visible = false; sd.mesh.castShadow = false; sd.fence = true;
+  }
 }
 function updateBox(s) {
   const p = s.mesh.position;
@@ -1624,7 +1737,12 @@ function updateParts(dt) {
     } else if (s.off) {
       s.vy -= 20 * dt; s.mesh.position.y += s.vy * dt;
       s.mesh.material.opacity = Math.max(0, s.mesh.material.opacity - dt * 0.8);
-      if ((s.back -= dt) <= 0) { s.off = false; s.t = -1; s.mesh.position.copy(s.base); s.mesh.material.opacity = 1; updateBox(s); }
+      if ((s.back -= dt) <= 0) {
+        // nicht mitten im Spieler wieder auftauchen (sonst wird man seitlich weggeschoben)
+        const pos = s.mesh.position.clone(); s.mesh.position.copy(s.base); updateBox(s);
+        if (overlaps(playerBox(), s.box)) { s.back = 0.15; s.mesh.position.copy(pos); }
+        else { s.off = false; s.t = -1; s.mesh.material.opacity = 1; }
+      }
     }
   }
   for (const s of discs) {
@@ -2098,7 +2216,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-14.1';
+const BUILD = '2026-11-28.2';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2123,7 +2241,7 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keydown', e0 => {
   if (e0.target.tagName === 'INPUT') return;
-  if (e0.code === 'Escape') { if (!$('wshopPanel').hidden) { $('wshopPanel').hidden = true; resumeGame(); return; } if (mode !== 'menu') { if (paused) resumeGame(); else openPause(); } return; }
+  if (e0.code === 'Escape') { if (!$('wshopPanel').hidden) { $('wshopPanel').hidden = true; resumeGame(); return; } if (mode !== 'menu') { if (paused && !$('pConfirm').hidden && !$('pausePanel').hidden) pauseView(false); else if (paused && !$('settingsPanel').hidden) $('settingsPanel').hidden = true; else if (paused) resumeGame(); else openPause(); } return; }
   if (mode === 'menu') return;
   const vc = virtKey(e0.code); if (!vc) return;
   if (vc === 'Mouse0' || vc === 'Mouse2') { if (!e0.repeat) actionDown(vc); return; }
@@ -4067,18 +4185,26 @@ const MINI = {
         plat(x, y, z, 3.2, 3.2, cols[i % 6]); P0.push([x, y, z]);
       }
       // Säule in der Mitte
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, y + 6, 16), tc(0x5a4a6a)); col.position.y = (y + 6) / 2 - 1; col.castShadow = true; world.add(col);
+      // feste Säule: man kann nicht mehr hindurchlaufen, und sie wird durchsichtig, wenn sie die Sicht verdeckt
+      const colS = addCyl(0, y + 5, 0, 2.6, y + 6, 0x5a4a6a, 'solid', { rock: false }), col = colS.mesh;
+      col.material = col.material.clone(); col.material.transparent = true;
       const top = P0[P0.length - 1];
       const goal = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.02, 24), goalMat); goal.position.set(top[0], top[1] + 0.012, top[2]); world.add(goal);
       const lava = new THREE.Mesh(new THREE.BoxGeometry(70, 1, 70), lavaMat); lava.position.y = -3; world.add(lava);
       const coinsL = P0.filter((_, i) => i % 4 === 2).map(([x, y, z]) => mgCoin(x, y + 1.3, z));
       setSpawn(0, 0, 6.5);
-      return { lava, lavaY: -3, top, coins: coinsL, best: 0, speed: 0.5, wait: 4 };
+      return { lava, lavaY: -3, top, coins: coinsL, best: 0, speed: 0.5, wait: 4, col, plats: P0 };
     },
     update(dt) {
       const M = mg, live = mode === 'lava';
       if (live) { game.time += dt; M.wait -= dt; if (M.wait <= 0) { M.lavaY += M.speed * dt; M.speed = Math.min(1.3, M.speed + dt * 0.006); } }
       M.lava.position.y = M.lavaY - 0.5; M.lava.position.x = Math.sin(tAll) * 0.1;
+      { // Säule ausblenden, wenn sie zwischen Kamera und Spieler steht
+        const cx = camera.position.x, cz = camera.position.z, dx = P.pos.x - cx, dz = P.pos.z - cz, l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, -(cx * dx + cz * dz) / l2)), d = Math.hypot(cx + dx * t, cz + dz * t);
+        const want = d < 3.3 ? 0.22 : 1, mt = M.col.material; mt.opacity += (want - mt.opacity) * Math.min(1, dt * 10);
+        mt.depthWrite = mt.opacity > 0.95; M.col.children.forEach(c => { c.visible = mt.opacity > 0.9; });
+      }
       M.best = Math.max(M.best, P.pos.y);
       mgCoins(M.coins, dt, live);
       if (live && P.pos.y < M.lavaY + 0.1 && !isGod()) return mgEnd(false, 'Die Lava war schneller!', [['Höhe', Math.round(M.best) + ' m'], ['Zeit', fmt(game.time)]]);
@@ -4147,6 +4273,7 @@ const MINI = {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(6);
       plat(0, 0, 0, 64, 64, 0x9ad07a);
+      fence(0, 0, 64, 64);
       for (const [x, z, w, d] of [[0, -32.5, 64, 1], [0, 32.5, 64, 1], [-32.5, 0, 1, 64], [32.5, 0, 1, 64]]) addBox(x, 1, z, w, 2, d, 0x5a6a88);
       const cols = [0xe2453c, 0x3b7de0, 0xffd23f, 0x8b5cd6, 0xff8a2b, 0x6fd0f0];
       for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { if (!i && !j) continue; const h = 2 + Math.floor(Math.random() * 4) * 1.2; addBox(i * 11 + (Math.random() - 0.5) * 2, h / 2, j * 11 + (Math.random() - 0.5) * 2, 4 + Math.random() * 2, h, 4 + Math.random() * 2, cols[(i + j + 10) % 6]); }
@@ -4175,9 +4302,10 @@ const MINI = {
         if (!n.target || n.target.taken) { let best = null, bd = 1e9; for (const c of M.list) if (!c.taken) { const d = Math.hypot(c.x - n.pos.x, c.z - n.pos.z) + Math.random() * 6; if (d < bd) { bd = d; best = c; } } n.target = best; }
         let moving = false;
         if (n.target && live) {
+          // an Häusern entlangrutschen statt davor zu zittern; wer wirklich festhängt, sucht sich eine andere Münze
           const ox = n.pos.x, oz = n.pos.z;
-          moving = npcStep(n, n.target.x, n.target.z, n.sp, dt);
-          if (insideSolid(n.pos.x, 0.5, n.pos.z, 0.4)) { n.pos.x = ox + (Math.random() - 0.5) * 0.6; n.pos.z = oz + (Math.random() - 0.5) * 0.6; if (insideSolid(n.pos.x, 0.5, n.pos.z, 0.4)) { n.pos.x = ox; n.pos.z = oz; } n.target = null; }
+          moving = npcChase(n, n.target.x, n.target.z, n.sp, dt);
+          if (Math.hypot(n.pos.x - ox, n.pos.z - oz) < n.sp * dt * 0.2) { n.stuckT = (n.stuckT || 0) + dt; if (n.stuckT > 0.6) { n.stuckT = 0; n.target = null; } } else n.stuckT = 0;
           if (n.target && Math.hypot(n.target.x - n.pos.x, n.target.z - n.pos.z) < 1) { n.target.taken = true; n.target.m.visible = false; n.score++; n.target = null; MINI.rush.spawn(); }
         }
         npcAnim(n, moving, dt);
@@ -4199,6 +4327,7 @@ const MINI = {
       clearWorld(); setAtmosphere('day'); addClouds(4);
       const R = 58;
       plat(0, 0, 0, R * 2, R * 2, 0x8fd16f);
+      fence(0, 0, R * 2, R * 2);
       for (const [x, z, w, d] of [[0, -R - 0.5, R * 2, 1], [0, R + 0.5, R * 2, 1], [-R - 0.5, 0, 1, R * 2], [R + 0.5, 0, 1, R * 2]]) addBox(x, 0.8, z, w, 1.6, d, 0x7a5a3a);
       // Wege und ein Teich (nur zum Anschauen)
       for (const [x, z, w, d] of [[0, 0, 4, R * 2 - 4], [0, 0, R * 2 - 4, 4]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), tc(0xd9c79a)); m.position.set(x, 0.012, z); m.receiveShadow = true; world.add(m); }
@@ -4363,7 +4492,8 @@ const MINI = {
         t.t -= dt; t.sd.mesh.position.x = t.x + Math.sin(tAll * 60) * 0.05;
         if (t.t <= 0) { t.gone = true; hideSolid(t.sd); }
       }
-      if (live && P.onGround) MINI.fall.touch(MINI.fall.tileAt(P.pos.x, P.pos.z, P.pos.y));
+      // das Feld nehmen, auf dem man wirklich steht (auch wenn man genau auf der Kante zwischen zwei Feldern steht)
+      if (live && P.onGround) MINI.fall.touch(M.tiles.find(t => t.sd === P.ground) || MINI.fall.tileAt(P.pos.x, P.pos.z, P.pos.y));
       for (const n of M.npcs) {
         if (!n.alive) continue;
         let moving = false;
@@ -4573,6 +4703,7 @@ const MINI = {
       clearWorld(); setAtmosphere('day'); addClouds(5);
       const L = 44, W = 26;
       plat(0, 0, 0, L + 10, W + 10, 0x3fa34d);
+      fence(0, 0, L + 10, W + 10);
       for (let k = -5; k <= 5; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4, 0.02, W), tc(k % 2 ? 0x46b356 : 0x3fa34d)); st.position.set(k * 4, 0.012, 0); world.add(st); }
       const line = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, W), tc(0xffffff)); line.position.y = 0.02; world.add(line);
       const circ = new THREE.Mesh(new THREE.TorusGeometry(4, 0.1, 6, 40), tc(0xffffff)); circ.rotation.x = Math.PI / 2; circ.position.y = 0.03; world.add(circ);
@@ -4688,6 +4819,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(4);
       plat(0, 0, 0, 40, 96, 0x9ad07a);
+      fence(0, 0, 40, 96);
       for (const [x, z, w, d] of [[0, -48.5, 40, 1], [0, 48.5, 40, 1], [-20.5, 0, 1, 96], [20.5, 0, 1, 96]]) addBox(x, 1, z, w, 2, d, 0x7a5a3a);
       for (const z of [40, -38]) { const l = new THREE.Mesh(new THREE.BoxGeometry(38, 0.03, 0.6), tc(z > 0 ? 0xffffff : 0xffc83d)); l.position.set(0, 0.02, z); world.add(l); }
       const watcher = makeAvatar(Object.assign(botLook('Wächter'), { name: 'Wächter' })); watcher.scale.setScalar(2.2); watcher.position.set(0, 0, -44); world.add(watcher);
@@ -4733,6 +4865,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(5);
       plat(0, 0, 0, 28, 28, 0xffb070);
+      fence(0, 0, 28, 28);
       for (const [x, z, w, d] of [[0, -14.5, 28, 1], [0, 14.5, 28, 1], [-14.5, 0, 1, 28], [14.5, 0, 1, 28]]) addBox(x, 0.8, z, w, 1.6, d, 0x8b5a2b);
       for (const [x, z] of [[-6, -6], [6, 6], [6, -6], [-6, 6]]) addBox(x, 1, z, 2, 2, 2, 0xe2453c);
       const bomb = new THREE.Group();
@@ -4787,6 +4920,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(3);
       plat(0, 0, 0, 30, 40, 0xd9c79a);
+      fence(0, 0, 30, 40);
       addBox(0, 0.6, -2, 30, 1.2, 0.6, 0x8b5a2b);
       for (const [x, z, w, d, h] of [[0, -22, 30, 1, 10], [-15.5, -12, 1, 20, 10], [15.5, -12, 1, 20, 10]]) addBox(x, h / 2, z, w, h, d, 0xe2453c);
       for (let k = -2; k <= 2; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1, 0.3), tc(k % 2 ? 0xffffff : 0xe2453c)); st.position.set(k * 6, 9.5, -21.3); world.add(st); }
@@ -4900,6 +5034,7 @@ Object.assign(MINI, {
       clearWorld(); setAtmosphere('day'); addClouds(4);
       const sea = new THREE.Mesh(new THREE.BoxGeometry(200, 0.4, 200), tc(0x3b9be0)); sea.position.y = -0.7; world.add(sea);
       plat(0, 0, 0, 70, 70, 0xf2dc9b);
+      fence(0, 0, 70, 70);
       const isl = new THREE.Mesh(new THREE.CylinderGeometry(30, 34, 0.1, 40), tc(0x8fd16f)); isl.position.y = 0.03; world.add(isl);
       const trees = [];
       for (let t = 0; t < 400 && trees.length < 18; t++) { const x = (Math.random() - 0.5) * 58, z = (Math.random() - 0.5) * 58; if (Math.hypot(x, z) < 4 || trees.some(([a, b]) => Math.hypot(a - x, b - z) < 7)) continue; trees.push([x, z]); addBox(x, 1.6, z, 0.6, 3.2, 0.6, 0x8b5a2b); const leaf = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.2, 7), tc(0x2f9a4c)); leaf.position.set(x, 3.6, z); world.add(leaf); }
@@ -4937,6 +5072,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(6);
       plat(0, 0, 0, 50, 50, 0x9ad07a);
+      fence(0, 0, 50, 50, 30);
       const cols = [0xff6fae, 0x6fd0f0, 0xffd23f, 0x3fdc7a, 0x8b5cd6];
       const pads = [];
       for (let k = 0; k < 16; k++) {
@@ -4977,6 +5113,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(4);
       plat(0, 0, 0, 50, 60, 0xf4f8ff);
+      fence(0, 0, 50, 60);
       for (const [x, z, w, d] of [[0, -30.5, 50, 1], [0, 30.5, 50, 1], [-25.5, 0, 1, 60], [25.5, 0, 1, 60]]) addBox(x, 1, z, w, 2, d, 0xcfe6f7);
       for (const [x, z] of [[-8, 12], [8, 12], [0, 6], [-14, 4], [14, 4], [-8, -12], [8, -12], [0, -6], [-14, -4], [14, -4]]) addBox(x, 0.7, z, 4, 1.4, 1, 0xe6f2ff);
       // Mittellinie: keiner kommt auf die andere Seite
@@ -5044,6 +5181,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(5);
       plat(0, 0, 0, 24, 160, 0x9ad07a);
+      fence(0, 0, 24, 160);
       const track = new THREE.Mesh(new THREE.BoxGeometry(18, 0.03, 150), tc(0xc8553d)); track.position.set(0, 0.016, -5); world.add(track);
       for (let l = -3; l <= 3; l++) { const ln = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 150), tc(0xffffff)); ln.position.set(l * 3, 0.03, -5); world.add(ln); }
       const fin = new THREE.Mesh(new THREE.BoxGeometry(18, 0.05, 1), tc(0xffc83d)); fin.position.set(0, 0.04, -75); world.add(fin);
@@ -5113,6 +5251,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(6);
       plat(0, 0, 0, 46, 46, 0x9ad07a);
+      fence(0, 0, 46, 46);
       for (const [x, z, w, d] of [[0, -23.5, 46, 1], [0, 23.5, 46, 1], [-23.5, 0, 1, 46], [23.5, 0, 1, 46]]) addBox(x, 0.8, z, w, 1.6, d, 0xff6fae);
       for (const [x, z] of [[-10, -10], [10, 10], [10, -10], [-10, 10], [0, 0]]) addBox(x, 0.15, z, 3, 0.3, 3, 0x6fd0f0, 'bounce');
       const M = { list: [], score: 0, time: 75, npcs: [] };
@@ -5190,6 +5329,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); scene.background.set(0x9aa8a0); scene.fog.color.set(0x9aa8a0); scene.fog.near = 20; scene.fog.far = 90; hemi.intensity = 0.55; sun.intensity = 0.5;
       plat(0, 0, 0, 60, 60, 0x7d7a72);
+      fence(0, 0, 60, 60);
       for (const [x, z, w, d] of [[0, -30.5, 60, 1], [0, 30.5, 60, 1], [-30.5, 0, 1, 60], [30.5, 0, 1, 60]]) addBox(x, 1.5, z, w, 3, d, 0x5a5650);
       const houses = [[-16, -16], [16, -16], [-16, 16], [16, 16], [0, -20], [0, 20], [-20, 0], [20, 0]];
       houses.forEach(([x, z], k) => { const h = 3 + (k % 3) * 1.5; addBox(x, h / 2, z, 6, h, 6, [0x9a8a7a, 0x8a7f72, 0xa89880][k % 3]); addBox(x, h + 0.2, z, 6.4, 0.4, 6.4, 0x5a3a2a); });
@@ -5243,6 +5383,7 @@ Object.assign(MINI, {
       clearWorld(); setAtmosphere('night'); scene.fog.near = 30; scene.fog.far = 90; hemi.intensity = 0.6; sun.intensity = 0.4; flash.intensity = 0; glowL.intensity = 0;
       const tiles = [0xff6fae, 0x6fd0f0, 0xffd23f, 0x8b5cd6];
       plat(0, 0, 0, 26, 26, 0x2a2d44);
+      fence(0, 0, 26, 26);
       const floor = [];
       for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) { const m = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.04, 3.8), new THREE.MeshBasicMaterial({ color: tiles[(i + j + 6) % 4] })); m.position.set(i * 4 + 2, 0.02, j * 4 + 2); world.add(m); floor.push(m); }
       for (const [x, z, w, d] of [[0, -13.5, 26, 1], [0, 13.5, 26, 1], [-13.5, 0, 1, 26], [13.5, 0, 1, 26]]) addBox(x, 1, z, w, 2, d, 0x8b5cd6);
@@ -5418,6 +5559,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('day'); addClouds(4);
       plat(0, 0, -120, 16, 280, 0x8fc46a);
+      fence(0, -120, 16, 280);
       const path = new THREE.Mesh(new THREE.BoxGeometry(10, 0.03, 280), tc(0xc8a46a)); path.position.set(0, 0.016, -120); world.add(path);
       for (let z = 15; z > -255; z -= 9) for (const s2 of [-1, 1]) { const x = s2 * (9 + Math.random() * 3); addBox(x, 2, z, 0.8, 4, 0.8, 0x7a5230); const lf = new THREE.Mesh(new THREE.SphereGeometry(2.4, 8, 6), tc([0x2f8a3c, 0x3fa04c, 0x26803a][Math.floor(Math.random() * 3)])); lf.position.set(x, 4.8, z); world.add(lf); }
       for (const [x, w] of [[-8.3, 0.6], [8.3, 0.6]]) addBox(x, 1, -120, w, 2, 280, 0x3f7a34);
@@ -5480,6 +5622,7 @@ Object.assign(MINI, {
     build() {
       clearWorld(); setAtmosphere('night'); scene.fog.near = 14; scene.fog.far = 60; hemi.intensity = 0.45; sun.intensity = 0.25; flash.intensity = 0; glowL.intensity = 0;
       plat(0, 0, 0, 50, 50, 0x3a4a34);
+      fence(0, 0, 50, 50);
       for (const [x, z, w, d] of [[0, -25.5, 50, 1], [0, 25.5, 50, 1], [-25.5, 0, 1, 50], [25.5, 0, 1, 50]]) addBox(x, 0.9, z, w, 1.8, d, 0x2a2d34);
       for (let k = 0; k < 22; k++) { const x = (Math.random() - 0.5) * 44, z = (Math.random() - 0.5) * 44; if (Math.hypot(x, z) < 4) continue; addBox(x, 0.7, z, 1, 1.4, 0.35, 0x8a8f99); }
       const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff1c0 })); moon.position.set(30, 40, -60); world.add(moon);
@@ -6113,7 +6256,7 @@ function showBest() { const b = store.get('klotzwelt-bestzeit', null); $('best')
 function showMenu() {
   { const bn = document.getElementById('mgBanner'); if (bn) bn.style.opacity = 0; }
   if (['skate', 'fight', 'blaster', 'tag'].includes(lastGame) || isRace(lastGame)) { avatar.rotation.z = 0; rebuildAvatar(); }
-  paused = false; $('pausePanel').hidden = true; setShiftLock(false); $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
+  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
   mode = 'menu';
   document.body.className = 'menu';
   $('home').hidden = false; $('hud').hidden = true; $('win').hidden = true;
@@ -6126,8 +6269,47 @@ function showMenu() {
   showBest(); saveProfile();
   showTab(currentTab);
 }
+// Übergang: Farbstreifen fallen herein, dahinter wird umgebaut, dann gleiten sie weg
+let wipeBusy = false, wipeCovering = false;
+function wipe(name, mid) {
+  if (wipeBusy) return;
+  const w = $('wipe');
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { mid(); return; }
+  wipeBusy = wipeCovering = true; $('wipeName').textContent = name || '';
+  w.className = 'in'; w.hidden = false;
+  setTimeout(() => {
+    try { mid(); } catch (e) { console.error(e); }
+    wipeCovering = false;
+    // ein Bild warten, damit das Umbauen nicht ruckelt
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      w.className = 'out';
+      setTimeout(() => { w.hidden = true; w.className = ''; wipeBusy = false; }, 680);
+    }));
+  }, 620);
+}
 function enterPlay(m) {
   if (isBanned(m, profile.name) || !ageOk(m)) { renderGames(); return; }
+  if (mode !== 'menu' && mode !== 'win') { enterPlayNow(m); return; }
+  wipe(GAMES[m] || (isRace(m) ? 'Rennen' : ''), () => { hidePause(); paused = false; enterPlayNow(m); });
+}
+const GOALS = {
+  lava: 'Spring nach oben, bevor die Lava dich erwischt!', colors: 'Stell dich schnell auf die angesagte Farbe!', rush: 'Sammle in 90 Sekunden die meisten Münzen!', tag: 'Fang die Blauen oder lauf vor den Roten weg!',
+  fall: 'Bleib in Bewegung und sei der Letzte oben!', tower: 'Kletter in 3 Minuten bis zum goldenen Ziel!', maze: 'Finde den goldenen Ausgang!', sumo: 'Schubs alle anderen von der Plattform!', soccer: 'Schieß mehr Tore als das Klotz-Team!',
+  ochs: 'Lauf bei Grün, bleib bei Rot stehen!', potato: 'Gib die Bombe weiter, bevor sie knallt!', targets: 'Triff in 60 Sekunden so viele Scheiben wie möglich!', stack: 'Stapel den Turm so hoch du kannst!',
+  treasure: 'Finde die 3 vergrabenen Schätze!', trampo: 'Hüpf hoch und sammle die Sterne!', snow: 'Triff das rote Team 10 Mal!', sprint: 'Spring über die Hürden und sei Erster!',
+  moon: 'Sammle 15 Sterne und fall nicht ins All!', balloon: 'Lass die meisten Ballons platzen!', zombie: 'Überlebe 90 Sekunden, ohne zum Zombie zu werden!', chairs: 'Wenn die Musik stoppt: schnell auf einen Stuhl!',
+  pirate: 'Weich den Kanonenkugeln aus und bleib an Bord!', duel: 'Erst bei JETZT klicken, dann so schnell wie möglich!', dino: 'Renn vor dem Dino weg bis zum Hubschrauber!', pumpkin: 'Sammle die meisten Kürbisse, Vorsicht vor Geistern!',
+  obby: 'Lauf über alle Hindernisse bis ins goldene Ziel.', build: 'Bau, was du willst. Alles wird gespeichert.', race: '3 Runden: Sei als Erster im Ziel!', moto: '3 Runden: Sei als Erster im Ziel!', skate: 'Mach Tricks in der Luft und sammle Punkte.', fight: 'Gewinne 2 Runden und werde Champion.', blaster: 'Triff die anderen, bevor sie dich treffen.', horror: 'Finde 3 Schlüssel und entkomme dem Geist.' };
+function goalText(m) { if (GOALS[m]) return GOALS[m]; const d = MINI[m] && MINI[m].desc || ''; const i = d.search(/[.!?](\s|$)/); return i > 0 ? d.slice(0, i + 1) : d; }
+function showGoal(m) {
+  const c = $('goalCard'); clearTimeout(showGoal.t); clearTimeout(showGoal.t2);
+  $('gcName').textContent = GAMES[m] || (isRace(m) ? 'Rennen' : ''); $('gcGoal').textContent = goalText(m);
+  c.classList.remove('out'); c.hidden = false; void c.offsetWidth;
+  showGoal.t = setTimeout(() => { c.classList.add('out'); showGoal.t2 = setTimeout(() => { c.hidden = true; }, 360); }, 3600);
+}
+function enterPlayNow(m) {
+  if (isBanned(m, profile.name) || !ageOk(m)) { renderGames(); return; }
+  showGoal(m);
   mode = m; lastGame = m;
   document.body.className = m;
   tryOn = null; rebuildAvatar();
@@ -6253,17 +6435,40 @@ $('playHorror').onclick = () => enterPlay('horror');
 let paused = false;
 // Steuerungs-Hinweis: oben in der Mitte, verschwindet nach ein paar Sekunden (in der Pause wieder sichtbar)
 function showHint(ms) { const h = $('hint'); h.classList.remove('gone'); clearTimeout(showHint.t); if (ms) showHint.t = setTimeout(() => h.classList.add('gone'), ms); }
+// Pause-Menü: fällt von oben herein, Verlassen nur nach Nachfrage
+function pauseView(confirm) { $('pMain').hidden = !!confirm; $('pConfirm').hidden = !confirm; (confirm ? $('pNo') : $('pResume')).focus({ preventScroll: true }); }
+function hidePause() { clearTimeout(hidePause.t); $('pausePanel').hidden = true; $('pauseShade').hidden = true; $('pausePanel').classList.remove('out'); $('pauseShade').classList.remove('out'); }
 function openPause() {
-  if (mode === 'menu') return;
+  if (mode === 'menu' || wipeCovering) return;
   showHint(0);
   paused = true; resetInput();
   if (document.pointerLockElement) document.exitPointerLock();
-  $('pausePanel').hidden = false;
+  hidePause();
+  $('pGame').textContent = GAMES[playingGame()] || (isRace(playingGame()) ? 'Rennen' : '');
+  $('pRestart').hidden = playingGame() === 'build' || mode === 'win';
+  $('pauseShade').hidden = false; $('pausePanel').hidden = false; pauseView(false); openPause.at = performance.now();
 }
-function resumeGame() { showHint(3000); paused = false; $('pausePanel').hidden = true; $('settingsPanel').hidden = true; last = performance.now(); if (shiftLock && !isTouch) setShiftLock(true); }
+function resumeGame() {
+  $('settingsPanel').hidden = true;
+  const done = () => { hidePause(); showHint(3000); paused = false; last = performance.now(); if (shiftLock && !isTouch && mode !== 'menu') setShiftLock(true); };
+  if ($('pausePanel').hidden) return done();
+  // erst nach oben wegschieben, dann geht es weiter
+  $('pausePanel').classList.add('out'); $('pauseShade').classList.add('out');
+  clearTimeout(hidePause.t); hidePause.t = setTimeout(done, 240);
+}
+function leaveGame() { wipe('Klotzwelt', () => { hidePause(); paused = false; showMenu(); }); }
 onTap($('menuBtn'), () => { if (paused) resumeGame(); else openPause(); });
 $('pResume').onclick = resumeGame;
-$('pLobby').onclick = () => { paused = false; $('pausePanel').hidden = true; showMenu(); };
+// Nachfrage: dieselbe Ansicht für „Verlassen“ und „Neu starten“
+let pAction = null;
+function askConfirm(title, text, yes, act) { $('pConfirmTitle').textContent = title; $('pConfirmText').textContent = text; $('pYesLabel').textContent = yes; pAction = act; pauseView(true); }
+function restartGame() { const g = lastGame; wipe(GAMES[g] || (isRace(g) ? 'Rennen' : ''), () => { hidePause(); paused = false; netLeaveGame(); enterPlayNow(g); }); }
+$('pLobby').onclick = () => askConfirm('Spiel verlassen?', 'Bist du dir sicher? Was du in dieser Runde geschafft hast, geht verloren.', 'Ja, verlassen', leaveGame);
+$('pRestart').onclick = () => askConfirm('Neu starten?', 'Bist du dir sicher? Die Runde fängt dann wieder ganz von vorne an.', 'Ja, neu starten', restartGame);
+$('pNo').onclick = () => pauseView(false);
+$('pYes').onclick = () => { if (pAction) pAction(); };
+// Tippen neben das Menü schließt es, aber nicht der nachträgliche Klick vom Finger, der es gerade geöffnet hat
+$('pauseShade').onclick = () => { if (performance.now() - (openPause.at || 0) < 450) return; if (!$('pConfirm').hidden) pauseView(false); else resumeGame(); };
 $('pSettings').onclick = () => openSettings();
 $('winMenuBtn').onclick = showMenu;
 $('againBtn').onclick = () => { if (isBanned(lastGame, profile.name)) return showMenu(); enterPlay(lastGame); };
@@ -6299,6 +6504,7 @@ function updateMovers() {
     const nw = mv.base + Math.sin(tAll * mv.speed + mv.phase) * mv.amp;
     mv.s.mesh.position[mv.axis] = nw; updateBox(mv.s);
     if (P.ground === mv.s && P.onGround) P.pos[mv.axis] += nw - old;
+    else if (mode !== 'menu' && overlaps(playerBox(), mv.s.box)) P.pos[mv.axis] += nw - old; // seitlich angeschoben statt hindurch
   }
 }
 function animateAvatar(dt) {
@@ -6587,7 +6793,7 @@ $('setReset').onclick = () => { settings.stick = settings.jump = settings.jumpX 
 // Knöpfe mit dem Finger verschieben
 let editingLayout = false, layoutFromMenu = false;
 function startLayoutEdit() {
-  $('settingsPanel').hidden = true; $('pausePanel').hidden = true;
+  $('settingsPanel').hidden = true; $('pausePanel').hidden = true; $('pauseShade').hidden = true;
   editingLayout = true; layoutFromMenu = mode === 'menu';
   document.body.classList.add('editing');
   $('hud').hidden = false; $('stick').hidden = false; $('jumpBtn').hidden = false; $('stickZone').hidden = true; $('trickBtns').hidden = false;
@@ -6598,7 +6804,7 @@ function endLayoutEdit() {
   if (layoutFromMenu && mode === 'menu') $('hud').hidden = true;
   else { $('stick').hidden = $('stickZone').hidden = !isTouch; $('jumpBtn').hidden = !isTouch || isRace(playingGame()); }
   showTrickBtns();
-  if (paused) $('pausePanel').hidden = false;
+  if (paused) { $('pausePanel').hidden = false; $('pauseShade').hidden = false; }
   syncSettingsUI();
 }
 function dragEl(el, onDrop) {
@@ -6704,6 +6910,15 @@ for (const [k, g] of Object.entries(MINI)) {
 }
 mg = null;
 showMenu();
+// Intro: läuft seit dem Laden, schließt nach etwa 3 Sekunden oder beim Tippen
+(function intro() {
+  const el = $('intro');
+  if (el.hidden || !window.__introT0) return;
+  let gone = false;
+  const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 560); };
+  el.addEventListener('pointerdown', close); addEventListener('keydown', close, { once: true });
+  setTimeout(close, Math.max(400, 3000 - (Date.now() - window.__introT0)));
+})();
 requestAnimationFrame(frame);
 
 // Offline-Unterstützung, wenn als Web-App installiert
