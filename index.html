@@ -161,8 +161,8 @@ input { -webkit-user-select: text; user-select: text; }
 /* Übergang beim Betreten und Verlassen eines Spiels */
 #wipe { position: fixed; inset: 0; z-index: 40; display: flex; pointer-events: all; }
 #wipe i { flex: 1; height: 100%; transform: translateY(-101%); border-right: 3px solid var(--ink); }
-#wipe i:nth-child(1) { background: var(--accent); } #wipe i:nth-child(2) { background: var(--gold); } #wipe i:nth-child(3) { background: var(--go); }
-#wipe i:nth-child(4) { background: #3b7de0; } #wipe i:nth-child(5) { background: #8b5cd6; } #wipe i:nth-child(6) { background: #ff6fae; border-right: 0; }
+#wipe i:nth-child(1) { background: #ff6b3d; } #wipe i:nth-child(2) { background: #ff7f3a; } #wipe i:nth-child(3) { background: #ff9436; }
+#wipe i:nth-child(4) { background: #ffaa33; } #wipe i:nth-child(5) { background: #ffbc38; } #wipe i:nth-child(6) { background: #ffc83d; border-right: 0; }
 #wipe.in i { animation: wIn .42s cubic-bezier(.6, 0, .3, 1) both; }
 #wipe.out i { transform: none; animation: wOut .45s cubic-bezier(.6, 0, .3, 1) both; }
 #wipe i:nth-child(2) { animation-delay: .04s !important; } #wipe i:nth-child(3) { animation-delay: .08s !important; } #wipe i:nth-child(4) { animation-delay: .12s !important; } #wipe i:nth-child(5) { animation-delay: .16s !important; } #wipe i:nth-child(6) { animation-delay: .2s !important; }
@@ -605,7 +605,7 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
 </div>
 <script>
 // Intro gleich beim Laden zeigen (deckt auch die Ladezeit ab), aber nur einmal pro Start
-(function () { var d = document.getElementById('inDust'), cols = ['#ff6b3d', '#ffc83d', '#2bb673', '#6fd0f0', '#ff6fae', '#fffdf6'];
+(function () { var d = document.getElementById('inDust'), cols = ['#ff6b3d', '#ffc83d', '#fffdf6'];
   for (var k = 0; k < 26; k++) { var e = document.createElement('i'); e.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (6 + Math.random() * 14).toFixed(0) + 'px;--t:' + (5 + Math.random() * 6).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;background:' + cols[k % cols.length]; d.appendChild(e); } })();
 (function () { var seen = false; try { seen = sessionStorage.getItem('kw-intro') === '1'; sessionStorage.setItem('kw-intro', '1'); } catch (e) {}
   if (seen || /[?&]nointro\b/.test(location.search)) document.getElementById('intro').hidden = true; else { window.__introT0 = Date.now(); setTimeout(function () { document.getElementById('intro').hidden = true; }, 12000); } })();
@@ -2248,7 +2248,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-28.3';
+const BUILD = '2026-11-28.4';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
