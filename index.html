@@ -688,10 +688,11 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
   <div class="inSkip">Tippen zum Überspringen</div>
 </div>
 <script>
-// Intro gleich beim Laden zeigen (deckt auch die Ladezeit ab), aber nur einmal pro Start
+// Intro gleich beim Laden zeigen (deckt auch die Ladezeit ab)
 (function () { var d = document.getElementById('inDust'), cols = ['#ff6b3d', '#ffc83d', '#fffdf6'];
   for (var k = 0; k < 26; k++) { var e = document.createElement('i'); e.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (6 + Math.random() * 14).toFixed(0) + 'px;--t:' + (5 + Math.random() * 6).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;background:' + cols[k % cols.length]; d.appendChild(e); } })();
-(function () { var seen = false; try { seen = sessionStorage.getItem('kw-intro') === '1'; sessionStorage.setItem('kw-intro', '1'); } catch (e) {}
+(function () { var seen = false; // bei jedem Start und jedem Neuladen zeigen (nur Testseiten können es mit ?nointro abschalten)
+  try { seen = sessionStorage.getItem('kw-intro-test') === '1'; } catch (e) {}
   if (seen || /[?&]nointro\b/.test(location.search)) document.getElementById('intro').hidden = true; else { window.__introT0 = Date.now(); setTimeout(function () { document.getElementById('intro').hidden = true; }, 13000); } })();
 </script>
 
@@ -2332,7 +2333,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-29.2';
+const BUILD = '2026-11-29.3';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
