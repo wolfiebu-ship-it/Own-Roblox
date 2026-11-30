@@ -355,6 +355,38 @@ function handle(c, m) {
       else if (!take) { other.mail = other.mail || []; other.mail.push({ text: users[c.user].name + ' hat dir ' + n + ' Münzen geschenkt!', at: now(), read: false }); }
       db.save(); return notice(c, take ? other.name + ' wurden ' + n + ' Münzen weggenommen.' : other.name + ' hat ' + n + ' Münzen bekommen.');
     }
+    case 'renameUser': {
+      // Nur der Gründer darf Konten umbenennen. Alles, was auf den alten Namen zeigt, wird mit umgestellt.
+      if (!D().owner || D().owner !== c.user) return err(c, 'Konten umbenennen darf nur der Gründer.');
+      const ou = low(m.name), usr = users[ou], newName = String(m.newName || '').trim(), nu = low(newName);
+      if (!usr) return err(c, 'Diesen Spieler gibt es nicht.');
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(newName)) return err(c, 'Neuer Name: 3 bis 16 Zeichen, nur Buchstaben ohne Umlaute, Zahlen und _.');
+      const pr = nameProblem(newName); if (pr) return err(c, pr);
+      if (nu !== ou && users[nu]) return err(c, 'Den Namen „' + newName + '“ gibt es schon.');
+      const oldName = usr.name;
+      usr.name = newName;
+      if (nu !== ou) {
+        users[nu] = usr; delete users[ou];
+        const fix = list => Array.isArray(list) ? list.map(x => x === ou ? nu : x) : list;
+        for (const x of Object.values(users)) { x.friends = fix(x.friends); x.requests = fix(x.requests); }
+        for (const g of Object.keys(D().bans || {})) for (const b of D().bans[g]) if (b.u === ou) b.u = nu;
+        if (D().owner === ou) D().owner = nu;
+        for (const tk of Object.values(D().tokens || {})) if (tk.u === ou) tk.u = nu;
+        const set = online.m.get(ou);
+        if (set) { online.m.delete(ou); online.m.set(nu, set); for (const x of set) x.user = nu; }
+        for (const p of parties.values()) {
+          if (p.leader === ou) p.leader = nu;
+          if (p.members.has(ou)) { p.members.delete(ou); p.members.add(nu); }
+          if (p.invited.has(ou)) { p.invited.delete(ou); p.invited.add(nu); }
+        }
+        failByName.delete(ou);
+      }
+      db.save();
+      const oc = online.get(nu);
+      if (oc) { send(oc, { t: 'me', me: meOf(nu) }); if (nu !== c.user) notice(oc, 'Der Gründer hat deinen Namen in „' + newName + '“ geändert. Melde dich ab jetzt mit diesem Namen an.'); }
+      pushSocial(nu); pushFriends(nu); pushAdmins();
+      return notice(c, '„' + oldName + '“ heißt jetzt „' + newName + '“.');
+    }
     case 'adminList': if (isAdminU(c.user)) send(c, adminData()); return;
     case 'adminAdd': {
       if (!isAdminU(c.user)) return err(c, 'Das dürfen nur Admins.');

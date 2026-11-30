@@ -2386,7 +2386,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-30.2';
+const BUILD = '2026-11-30.3';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2800,6 +2800,10 @@ function renderAdminTab() {
     <div class="label">Münzen schenken oder wegnehmen</div>
     <form id="fGift" class="sect"><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="gName" class="field" placeholder="Benutzername" aria-label="Benutzername" autocomplete="off" style="min-width:0;flex:2"><input id="gCoins" class="field" inputmode="numeric" placeholder="Anzahl" aria-label="Anzahl Münzen" autocomplete="off" style="min-width:0;flex:1"></div>
       <div class="row" style="gap:6px"><button class="btn go" type="submit" data-take="0">Schenken</button><button class="btn primary" type="submit" data-take="1">Wegnehmen</button></div></form>` : ''}
+    ${founder ? `<div class="label">Konto umbenennen (nur Gründer)</div>
+    <form id="fRename" class="sect"><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="rOld" class="field" placeholder="Jetziger Name" aria-label="Jetziger Name" autocomplete="off" style="min-width:0;flex:1"><input id="rNew" class="field" placeholder="Neuer Name" aria-label="Neuer Name" autocomplete="off" maxlength="16" style="min-width:0;flex:1"></div>
+      <button class="btn primary" type="submit">Umbenennen</button></form>
+    <p class="small">Der Spieler meldet sich danach mit dem neuen Namen an. Passwort, Münzen, Sachen und Freunde bleiben gleich.</p>` : ''}
     <div class="label">Admin hinzufügen</div>
     <form id="fAddAdm" class="sect"><input id="nName" class="field" placeholder="Benutzername" aria-label="Benutzername" autocomplete="off">
       <div class="row" style="gap:6px"><button class="btn go" type="submit" data-main="0">Admin hinzufügen</button>${creator ? '<button class="btn primary" type="submit" data-main="1">Als Haupt-Erfinder</button>' : ''}</div></form>
@@ -2828,6 +2832,7 @@ function renderAdminTab() {
   if ($('godBtn')) $('godBtn').onclick = () => togglePower('god');
   el.querySelectorAll('#infSeg button').forEach(b => b.onclick = () => { infOn = b.dataset.inf === '1'; store.set('klotzwelt-unendlich', infOn); $('coinCount').innerHTML = coinText(); beep('equip'); renderAdminTab(); });
   if ($('fGift')) $('fGift').onsubmit = e => { e.preventDefault(); const n = $('gName').value.trim(), c = Math.round(Number($('gCoins').value)); if (!n || !(c > 0)) { NET.msg = 'Gib einen Namen und eine Anzahl ein.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'giftCoins', name: n, coins: c, take: which(e).take === '1' }); $('gCoins').value = ''; };
+  if ($('fRename')) $('fRename').onsubmit = e => { e.preventDefault(); const o = $('rOld').value.trim(), n = $('rNew').value.trim(); if (!o || !n) { NET.msg = 'Gib den jetzigen und den neuen Namen ein.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'renameUser', name: o, newName: n }); $('rOld').value = ''; $('rNew').value = ''; };
   if ($('fOwner')) $('fOwner').onsubmit = e => { e.preventDefault(); netSend({ t: 'claimCreator', code: $('oCode').value }); $('oCode').value = ''; };
   if ($('fDelAdm')) $('fDelAdm').onsubmit = e => { e.preventDefault(); const n = $('dName').value.trim(); if (n) { netSend({ t: 'adminRemove', name: n }); $('dName').value = ''; } };
   if ($('fBan')) $('fBan').onsubmit = e => { e.preventDefault(); const n = $('bName').value.trim(); if (n) netSend({ t: 'ban', name: n, game: $('bGame').value }); };
@@ -6129,7 +6134,7 @@ function netHandle(m) {
     case 'social': NET.social = m; updateFriendDot(); renderFriendsIfOpen(); break;
     case 'error': NET.msg = m.msg; NET.msgBad = true; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
     case 'notice': NET.msg = m.msg; NET.msgBad = false; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
-    case 'me': NET.me = Object.assign({}, NET.me, m.me); if (!isMain() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
+    case 'me': NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!isMain() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
     case 'adminData': NET.admin = m; renderAdminIfOpen(); renderAdminBar(); if (!$('banPanel').hidden) openBanPanel(); break;
     case 'banned':
       if (NET.me) NET.me.bans = [...new Set([...(NET.me.bans || []), m.game])];
