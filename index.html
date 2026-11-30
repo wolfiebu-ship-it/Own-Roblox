@@ -269,9 +269,10 @@ html[data-device="phone"] .tile { width: 112px; } html[data-device="phone"] .til
 #intro .inName.thud { animation: inThud .22s ease-out; }
 #intro .inName.glow .L > span { animation: inGlowTxt 1s ease-in-out both; }
 /* jeder Buchstabe bekommt erst beim Erscheinen seine Breite: so bleibt der Name immer genau in der Mitte */
-#intro .inName .L { display: inline-grid; grid-template-columns: 0fr; position: relative; animation: inDrop .5s var(--d) both, inGrow .28s var(--d) cubic-bezier(.3, 1.3, .5, 1) both; transform-origin: 50% 70%; }
-#intro .inName .L > span { min-width: 0; }
-#intro .inName .L::after { content: ''; position: absolute; left: -20%; right: -20%; bottom: 2%; height: .16em; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 200, 61, .9), rgba(255, 200, 61, 0) 70%); opacity: 0; animation: inPuff .55s calc(var(--d) + .3s) ease-out both; pointer-events: none; }
+/* Sprung von der Seite: der Buchstabe kommt von rechts angeflogen (nur durch leeren Platz), springt im Bogen und landet */
+#intro .inName .L { display: inline-grid; grid-template-columns: 0fr; position: relative; animation: inSide .6s var(--d) cubic-bezier(.25, .6, .35, 1) both, inGrow .3s calc(var(--d) + .3s) cubic-bezier(.3, 1.3, .5, 1) both; }
+#intro .inName .L > span { min-width: 0; transform-origin: 50% 100%; animation: inHop .6s var(--d) both; }
+#intro .inName .L::after { content: ''; position: absolute; left: -20%; right: -20%; bottom: 2%; height: .16em; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 200, 61, .9), rgba(255, 200, 61, 0) 70%); opacity: 0; animation: inPuff .55s calc(var(--d) + .42s) ease-out both; pointer-events: none; }
 #intro .inName .L > span { display: inline-block; transform-origin: 50% 100%; }
 #intro .inName.wave .L > span { animation: inWave .5s ease-in-out both; }
 #intro .inSceneB { display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
@@ -295,8 +296,8 @@ html[data-device="phone"] .tile { width: 112px; } html[data-device="phone"] .til
 @keyframes inJump { 0% { opacity: 0; transform: translateY(70vh) rotate(var(--r)) scale(.6); } 15% { opacity: 1; } 60% { transform: translateY(-34%) rotate(calc(var(--r) * -1)) scale(1.05); } 100% { opacity: 1; transform: none; } }
 @keyframes inSquash { 0% { transform: scale(1.25, .7); } 40% { transform: scale(.9, 1.12); } 70% { transform: scale(1.04, .97); } 100% { transform: none; } }
 @keyframes inWave { 50% { transform: translateY(-18%) scale(1.06); } }
-/* Buchstabe knallt groß an seinem Platz ins Bild, schlägt auf, staucht sich und federt zurück */
-@keyframes inDrop { 0% { opacity: 0; transform: scale(2.6) rotate(var(--r)); filter: blur(6px); animation-timing-function: cubic-bezier(.6, 0, 1, .5); } 55% { opacity: 1; transform: scale(1) rotate(0deg); filter: blur(0); animation-timing-function: ease-out; } 68% { transform: scale(1.22, .76); } 84% { transform: scale(.94, 1.07); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes inSide { 0% { opacity: 0; transform: translateX(min(60vw, 520px)) rotate(28deg); } 12% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes inHop { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 42% { transform: translateY(-85%); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 74% { transform: translateY(0) scale(1.22, .76); animation-timing-function: ease-out; } 87% { transform: scale(.93, 1.07); } 100% { transform: none; } }
 @keyframes inGrow { to { grid-template-columns: 1fr; } }
 @keyframes inPuff { 0% { opacity: 0; transform: scaleX(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.6); } }
 @keyframes inThud { 0% { transform: translateY(0); } 30% { transform: translateY(7px); } 100% { transform: none; } }
@@ -503,6 +504,7 @@ html, body { height: var(--app-h, 100%); }
 
 /* Handy hochkant: wieder die alte Spieleliste (Karten in zwei Spalten) statt der neuen Übersicht */
 @media (max-width: 720px) and (orientation: portrait) {
+  #sheet { left: 0; right: 0; margin-left: auto; margin-right: auto; width: min(440px, calc(100% - 28px)); height: 47%; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
   #tab-games #hub { display: none !important; }
   #tab-games h2.oldList { display: block !important; }
   #tab-games .gameList.oldList { display: grid !important; }
@@ -863,12 +865,38 @@ function placeSheet() {
   const want = Math.round(tb.getBoundingClientRect().bottom + 10);
   if (want > sh.getBoundingClientRect().top) sh.style.top = want + 'px';
 }
+// Handy hochkant: Figur (mit Hut) genau in den freien Platz zwischen den Knöpfen oben und dem Spiele-Fenster setzen
+const menuFit = { dist: 6.8, oy: null }, fitBox = new THREE.Box3(), fitTmp = new THREE.Box3(), fitV = new THREE.Vector3();
+function menuPortrait() { const w = innerWidth, h = appH(); return w <= 720 && !(h <= 520 && w / h >= 1.3); }
+function fitMenuAvatar() {
+  if (mode !== 'menu' || !menuPortrait()) return;
+  const w = innerWidth, h = appH(), u = avatar.userData;
+  fitBox.makeEmpty(); avatar.updateMatrixWorld(true);
+  avatar.traverse(o => {
+    if (!o.isMesh || o.material === outlineMat) return;
+    for (let p = o; p && p !== avatar; p = p.parent) { if (!p.visible || p === u.armL || p === u.armR || p === u.tag) return; }
+    fitTmp.setFromObject(o); if (!fitTmp.isEmpty()) fitBox.union(fitTmp);
+  });
+  if (fitBox.isEmpty()) return;
+  const cx = (fitBox.min.x + fitBox.max.x) / 2, cz = (fitBox.min.z + fitBox.max.z) / 2;
+  const sy = y => { fitV.set(cx, y, cz).project(camera); return (1 - fitV.y) / 2 * h; };
+  const top = sy(fitBox.max.y), bot = sy(fitBox.min.y);
+  let tt = 0; for (const e of document.querySelectorAll('#topbar .topright2, #topbar .brandbox')) tt = Math.max(tt, e.getBoundingClientRect().bottom);
+  const tb = $('sheet').getBoundingClientRect().top;
+  tt += 14; const room = tb - 12 - tt;
+  if (room < 60 || !(bot > top)) return;
+  const want = room * 0.9, ratio = (bot - top) / want;
+  menuFit.dist = Math.max(3, Math.min(16, menuFit.dist * (1 + (ratio - 1) * 0.7)));
+  if (menuFit.oy == null) menuFit.oy = h * 0.27;
+  menuFit.oy += ((top + bot) / 2 - (tt + tb - 12) / 2) * 0.8;
+  camera.setViewOffset(w, h, 0, menuFit.oy, w, h); camera.updateProjectionMatrix();
+}
 function applyViewOffset() {
   const w = innerWidth, h = appH();
   if (mode === 'menu') {
     const flat = h <= 520 && w / h >= 1.3; // Handy quer: Fenster rechts
     if (w > 720 || flat) { const pw = (flat ? Math.min(440, w * 0.54) : Math.min(440, w - 32)) + 16; camera.setViewOffset(w, h, pw / 2, -h * (h < 600 ? 0.14 : 0.08), w, h); }
-    else camera.setViewOffset(w, h, 0, h * 0.27, w, h);
+    else camera.setViewOffset(w, h, 0, menuFit.oy == null ? h * 0.27 : menuFit.oy, w, h);
   } else camera.clearViewOffset();
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
@@ -2402,7 +2430,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-30.5';
+const BUILD = '2026-11-30.7';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6936,7 +6964,8 @@ function frame(now) {
     if ((menuSpin -= dt) < 0) { let d0 = -P.facing; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); P.facing += d0 * Math.min(1, dt * 2); }
     menuZoomCur += (menuZoom - menuZoomCur) * Math.min(1, dt * 6);
     const narrow = innerWidth <= 720;
-    cam.yaw = 0; cam.pitch = 0.16 - menuZoomCur * 0.04; cam.dist = (narrow ? 6.8 : 5.9) - menuZoomCur * (narrow ? 0.6 : 1.4);
+    cam.yaw = 0; cam.pitch = 0.16 - menuZoomCur * 0.04; cam.dist = menuPortrait() ? menuFit.dist : (narrow ? 6.8 : 5.9) - menuZoomCur * (narrow ? 0.6 : 1.4);
+    if ((fitMenuAvatar.t = (fitMenuAvatar.t || 0) - dt) <= 0) { fitMenuAvatar.t = 0.12; fitMenuAvatar(); }
     camTarget.set(P.pos.x, P.pos.y + (narrow ? 1.45 : 1.25), P.pos.z);
     for (const c of world.children) if (c.userData.cloud) c.position.x += dt * 0.6;
   } else if (isRace(playingGame())) {
@@ -7228,7 +7257,7 @@ showMenu();
   el.addEventListener('pointerdown', close); addEventListener('keydown', close, { once: true });
   // bei jedem Aufschlag eines Buchstabens rüttelt der Name kurz, danach eine Welle mit Leuchten
   const nm = el.querySelector('.inName'), since = () => Date.now() - window.__introT0;
-  [...nm.querySelectorAll('.L')].forEach((L, i) => setTimeout(() => { nm.classList.remove('thud'); void nm.offsetWidth; nm.classList.add('thud'); }, Math.max(0, (0.75 + i * 0.38 + 0.3) * 1000 - since())));
+  [...nm.querySelectorAll('.L')].forEach((L, i) => setTimeout(() => { nm.classList.remove('thud'); void nm.offsetWidth; nm.classList.add('thud'); }, Math.max(0, (0.75 + i * 0.38 + 0.44) * 1000 - since())));
   setTimeout(() => { nm.querySelectorAll('.L > span').forEach((sp, i) => { sp.style.animationDelay = (i * 0.08) + 's'; }); nm.classList.add('wave'); }, Math.max(0, 3350 - since()));
   setTimeout(close, Math.max(400, 7000 - since()));
 })();
