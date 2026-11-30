@@ -448,6 +448,33 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
   .gameList .game .btn { grid-row: auto; grid-column: 1; width: 100%; padding: 6px 4px; }
 }
 @media (prefers-reduced-motion: reduce) { #toast, .btn { transition: none; } }
+
+/* Handy quer und andere flache Bildschirme: Spiele-Fenster rechts in voller Höhe, alles etwas kompakter */
+@media (max-height: 520px) and (min-aspect-ratio: 13/10) {
+  #topbar { top: max(8px, env(safe-area-inset-top, 0px)); }
+  #topbar .btn { padding: 5px 10px; font-size: 14px; }
+  .brand { font-size: 26px; }
+  #sheet { top: max(56px, calc(env(safe-area-inset-top, 0px) + 48px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); left: auto; right: max(10px, env(safe-area-inset-right, 0px)); width: min(440px, 54vw); max-width: none; height: auto; }
+  #tabs { padding: 6px; gap: 4px; }
+  #tabs button { padding: 5px 2px; font-size: 13px; border-width: 2px; }
+  .tab { padding: 10px; gap: 10px; }
+  #hub { gap: 10px; }
+  .hubSearch { box-shadow: 2px 2px 0 var(--ink); }
+  .hubSearch input { padding: 6px 0; font-size: 14px; }
+  .hero { aspect-ratio: auto; height: max(96px, 26vh); }
+  .hero h3 { font-size: 18px; }
+  .hero p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .hero .btn { padding: 5px 12px; font-size: 14px; }
+  .hero .hTag { font-size: 11px; padding: 1px 8px; }
+  .heroDots button { width: 7px; height: 7px; } .heroDots button[aria-current="true"] { width: 18px; }
+  #hubMain, #hubRows { gap: 8px; }
+  .hRow h3 { font-size: 16px; margin-bottom: 8px; }
+  .tile, html[data-device="phone"] .tile { width: 100px; }
+  .tile b, html[data-device="phone"] .tile b { font-size: 12.5px; padding: 4px 6px 5px; }
+  #gameInfo { width: min(560px, calc(100% - 28px)); display: grid; grid-template-columns: 44% 1fr; column-gap: 12px; align-content: start; }
+  #gameInfo .giPic { grid-row: 1 / span 5; }
+  #gameInfo h2 { font-size: 22px; }
+}
 </style>
 </head>
 <body>
@@ -798,7 +825,8 @@ let mode = 'menu';
 function applyViewOffset() {
   const w = innerWidth, h = innerHeight;
   if (mode === 'menu') {
-    if (w > 720) { const pw = Math.min(440, w - 32) + 16; camera.setViewOffset(w, h, pw / 2, -h * (h < 600 ? 0.14 : 0.08), w, h); }
+    const flat = h <= 520 && w / h >= 1.3; // Handy quer: Fenster rechts
+    if (w > 720 || flat) { const pw = (flat ? Math.min(440, w * 0.54) : Math.min(440, w - 32)) + 16; camera.setViewOffset(w, h, pw / 2, -h * (h < 600 ? 0.14 : 0.08), w, h); }
     else camera.setViewOffset(w, h, 0, h * 0.27, w, h);
   } else camera.clearViewOffset();
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -2333,7 +2361,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-29.3';
+const BUILD = '2026-11-30.1';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
