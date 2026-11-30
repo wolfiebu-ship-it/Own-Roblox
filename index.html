@@ -500,6 +500,13 @@ body.menu #feed { left: 50%; transform: translateX(-50%); align-items: center; t
 html, body { height: var(--app-h, 100%); }
 #intro, #wipe, #pauseShade, #infoShade, #hud { bottom: calc(0px - var(--gap, 0px)); }
 #sheet { margin-bottom: calc(0px - var(--gap, 0px)); }
+
+/* Handy hochkant: wieder die alte Spieleliste (Karten in zwei Spalten) statt der neuen Übersicht */
+@media (max-width: 720px) and (orientation: portrait) {
+  #tab-games #hub { display: none !important; }
+  #tab-games h2.oldList { display: block !important; }
+  #tab-games .gameList.oldList { display: grid !important; }
+}
 </style>
 </head>
 <body>
@@ -2395,7 +2402,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-30.4';
+const BUILD = '2026-11-30.5';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
