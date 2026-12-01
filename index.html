@@ -509,6 +509,9 @@ html, body { height: var(--app-h, 100%); }
   #tab-games h2.oldList { display: block !important; }
   #tab-games .gameList.oldList { display: grid !important; }
 }
+
+/* während des Intros ist auch der Hintergrund dunkel: misst das iPhone die Höhe kurz falsch, sieht man unten keinen hellen Streifen */
+html.introOn, html.introOn body { background: #111a2e; }
 </style>
 </head>
 <body>
@@ -754,7 +757,7 @@ html, body { height: var(--app-h, 100%); }
   for (var k = 0; k < 26; k++) { var e = document.createElement('i'); e.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (6 + Math.random() * 14).toFixed(0) + 'px;--t:' + (5 + Math.random() * 6).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;background:' + cols[k % cols.length]; d.appendChild(e); } })();
 (function () { var seen = false; // bei jedem Start und jedem Neuladen zeigen (nur Testseiten können es mit ?nointro abschalten)
   try { seen = sessionStorage.getItem('kw-intro-test') === '1'; } catch (e) {}
-  if (seen || /[?&]nointro\b/.test(location.search)) document.getElementById('intro').hidden = true; else { window.__introT0 = Date.now(); setTimeout(function () { document.getElementById('intro').hidden = true; }, 13000); } })();
+  if (seen || /[?&]nointro\b/.test(location.search)) document.getElementById('intro').hidden = true; else { window.__introT0 = Date.now(); document.documentElement.classList.add('introOn'); setTimeout(function () { document.getElementById('intro').hidden = true; document.documentElement.classList.remove('introOn'); }, 13000); } })();
 </script>
 
 <div id="settingsPanel" class="panel" hidden role="dialog" aria-labelledby="setTitle">
@@ -2430,7 +2433,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-11-30.7';
+const BUILD = '2026-12-01.1';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -7253,7 +7256,7 @@ showMenu();
   const el = $('intro');
   if (el.hidden || !window.__introT0) return;
   let gone = false;
-  const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 520); };
+  const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); document.documentElement.classList.remove('introOn'); }, 520); };
   el.addEventListener('pointerdown', close); addEventListener('keydown', close, { once: true });
   // bei jedem Aufschlag eines Buchstabens rüttelt der Name kurz, danach eine Welle mit Leuchten
   const nm = el.querySelector('.inName'), since = () => Date.now() - window.__introT0;
