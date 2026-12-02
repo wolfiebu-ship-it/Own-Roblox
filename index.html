@@ -50,7 +50,6 @@ window.appH = function () { return window.__appH || innerHeight; };
   --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
-body { paint-order: stroke fill; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); font-family: var(--body); font-weight: 600; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 canvas { display: block; touch-action: none; }
 [hidden] { display: none !important; }
@@ -259,22 +258,20 @@ html[data-device="phone"] .tile { width: 112px; } html[data-device="phone"] .til
 #intro { position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: pointer; background: radial-gradient(ellipse at 50% 55%, #2f4675 0%, #1d2a44 55%, #111a2e 100%); display: grid; place-items: center; }
 #intro > * { grid-area: 1 / 1; }
 #intro.out { animation: inOut .5s ease-in both; }
-#intro .inRays { position: absolute; left: 50%; top: 50%; margin: -130vmax 0 0 -130vmax; width: 260vmax; height: 260vmax; background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .07) 0deg 9deg, transparent 9deg 22.5deg); border-radius: 50%; opacity: 0; animation: inFadeIn .8s .2s both, inSpin 22s linear infinite; -webkit-mask: radial-gradient(circle, #000 0%, transparent 55%); mask: radial-gradient(circle, #000 0%, transparent 55%); }
+#intro .inRays { position: absolute; left: 50%; top: 50%; margin: -75vmax 0 0 -75vmax; width: 150vmax; height: 150vmax; will-change: transform; background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .07) 0deg 9deg, transparent 9deg 22.5deg); border-radius: 50%; opacity: 0; animation: inFadeIn .8s .2s both, inSpin 22s linear infinite; -webkit-mask: radial-gradient(circle, #000 0%, transparent 70%); mask: radial-gradient(circle, #000 0%, transparent 70%); }
 #intro .inGlow { position: absolute; left: 50%; top: 50%; margin: -35vmin 0 0 -35vmin; width: 70vmin; height: 70vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255, 107, 61, .45), rgba(255, 107, 61, 0) 65%); animation: inPulse 2.4s ease-in-out infinite, inGlowB .6s 4.3s both; }
 #intro .inDust { position: absolute; inset: 0; }
 #intro .inDust i { position: absolute; bottom: -30px; width: var(--s); height: var(--s); border-radius: 22%; border: 2px solid rgba(29, 42, 68, .6); opacity: .35; animation: inRise var(--t) var(--w) linear infinite; }
 #intro .inSceneA { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: inAway .35s 3.95s cubic-bezier(.6, 0, .8, .2) both; }
 #intro .inBy { margin-top: .5em; font-weight: 800; font-size: clamp(15px, 2.4vw, 24px); letter-spacing: .32em; text-transform: uppercase; color: #c9d6f2; animation: inBy .8s 3.05s cubic-bezier(.2, 1, .3, 1) both; padding-left: .32em; }
 #intro .inName { display: flex; font-family: var(--display); font-size: min(15vw, 22vh, 150px); line-height: 1.05; color: var(--paper); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink), 0 10px 0 var(--accent); }
-#intro .inName.thud { animation: inThud .22s ease-out; }
-#intro .inName.glow .L > span { animation: inGlowTxt 1s ease-in-out both; }
 /* jeder Buchstabe bekommt erst beim Erscheinen seine Breite: so bleibt der Name immer genau in der Mitte */
 /* Sprung von der Seite: der Buchstabe kommt von rechts angeflogen (nur durch leeren Platz), springt im Bogen und landet */
-#intro .inName .L { display: inline-grid; grid-template-columns: 0fr; position: relative; animation: inSide .6s var(--d) cubic-bezier(.25, .6, .35, 1) both, inGrow .3s calc(var(--d) + .3s) cubic-bezier(.3, 1.3, .5, 1) both; }
-#intro .inName .L > span { min-width: 0; transform-origin: 50% 100%; animation: inHop .6s var(--d) both; }
+#intro .inNameWrap { --s1: 41%; --s2: 32%; --s3: 18%; --s4: 9%; --s5: 3%; --s6: 0%; animation: inCenter 2.3s .75s cubic-bezier(.3, .7, .4, 1) both; }
+#intro .inName { animation: inThuds 2s 1.15s linear both; }
+#intro .inName .L { display: inline-block; position: relative; animation: inSide .6s var(--d) cubic-bezier(.25, .6, .35, 1) both; }
+#intro .inName .L > span { display: inline-block; transform-origin: 50% 100%; animation: inHop .6s var(--d) both, inWave .5s calc(3.35s + var(--i) * .08s) ease-in-out; }
 #intro .inName .L::after { content: ''; position: absolute; left: -20%; right: -20%; bottom: 2%; height: .16em; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 200, 61, .9), rgba(255, 200, 61, 0) 70%); opacity: 0; animation: inPuff .55s calc(var(--d) + .42s) ease-out both; pointer-events: none; }
-#intro .inName .L > span { display: inline-block; transform-origin: 50% 100%; }
-#intro .inName.wave .L > span { animation: inWave .5s ease-in-out both; }
 #intro .inSceneB { display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
 #intro .inLogo { display: flex; font-family: var(--display); font-size: min(13vw, 19vh, 132px); line-height: 1; color: var(--accent); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-shadow: 0 7px 0 var(--ink); animation: inShake .4s 4.75s both; }
 #intro .inLogo span { display: inline-block; animation: inSlam .45s var(--d) cubic-bezier(.2, 1.5, .4, 1) both; }
@@ -298,9 +295,9 @@ html[data-device="phone"] .tile { width: 112px; } html[data-device="phone"] .til
 @keyframes inWave { 50% { transform: translateY(-18%) scale(1.06); } }
 @keyframes inSide { 0% { opacity: 0; transform: translateX(min(60vw, 520px)) rotate(28deg); } 12% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes inHop { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 42% { transform: translateY(-85%); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 74% { transform: translateY(0) scale(1.22, .76); animation-timing-function: ease-out; } 87% { transform: scale(.93, 1.07); } 100% { transform: none; } }
-@keyframes inGrow { to { grid-template-columns: 1fr; } }
 @keyframes inPuff { 0% { opacity: 0; transform: scaleX(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.6); } }
-@keyframes inThud { 0% { transform: translateY(0); } 30% { transform: translateY(7px); } 100% { transform: none; } }
+@keyframes inThuds { 0% { transform: none; } 2.0% { transform: none; } 3.5% { transform: translateY(7px); } 7.0% { transform: none; } 21.0% { transform: none; } 22.5% { transform: translateY(7px); } 26.0% { transform: none; } 40.0% { transform: none; } 41.5% { transform: translateY(7px); } 45.0% { transform: none; } 59.0% { transform: none; } 60.5% { transform: translateY(7px); } 64.0% { transform: none; } 78.0% { transform: none; } 79.5% { transform: translateY(7px); } 83.0% { transform: none; } 97.0% { transform: none; } 98.5% { transform: translateY(7px); } 102.0% { transform: none; } 100% { transform: none; } }
+@keyframes inCenter { 0% { transform: translateX(var(--s1, 0%)); } 16.5% { transform: translateX(var(--s1, 0%)); } 32.2% { transform: translateX(var(--s2, 0%)); } 33.0% { transform: translateX(var(--s2, 0%)); } 48.7% { transform: translateX(var(--s3, 0%)); } 49.6% { transform: translateX(var(--s3, 0%)); } 65.2% { transform: translateX(var(--s4, 0%)); } 66.1% { transform: translateX(var(--s4, 0%)); } 81.7% { transform: translateX(var(--s5, 0%)); } 82.6% { transform: translateX(var(--s5, 0%)); } 98.3% { transform: translateX(var(--s6, 0%)); } 100% { transform: translateX(0%); } }
 @keyframes inGlowTxt { 0%, 100% { text-shadow: 0 6px 0 var(--ink), 0 10px 0 var(--accent); } 50% { text-shadow: 0 6px 0 var(--ink), 0 10px 0 var(--accent), 0 0 30px rgba(255, 200, 61, .9); } }
 @keyframes inAway { to { opacity: 0; transform: scale(.6) translateY(-30px); filter: blur(6px); } }
 @keyframes inSlam { 0% { opacity: 0; transform: scale(2.2) translateY(-10px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
@@ -512,6 +509,27 @@ html, body { height: var(--app-h, 100%); }
 
 /* während des Intros ist auch der Hintergrund dunkel: misst das iPhone die Höhe kurz falsch, sieht man unten keinen hellen Streifen */
 html.introOn, html.introOn body { background: #111a2e; }
+
+/* saubere Konturen nur dort, wo Schrift eine Kontur hat (auf der ganzen Seite macht Safari sonst normale Schrift fett und streicht sie an) */
+.brand, #toast, #wipeName, .hero h3, #goalCard .gcName, #win h2, #jumpBtn, #driftBtn { paint-order: stroke fill; }
+
+/* Bann-Meldung: rot und gut sichtbar */
+#banNote, #banAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(400px, calc(100% - 28px)); box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+#banNote { border-color: var(--bad); box-shadow: 5px 5px 0 var(--bad); animation: pPop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+#banNote .bnHead { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#banNote h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--bad); }
+.bnBang { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--bad); color: var(--paper); font-family: var(--display); font-size: 22px; border: 3px solid var(--ink); animation: pShake .5s .15s both; }
+#banNote p { margin: 0; font-weight: 700; }
+#banNote .bnWhy { background: #ffe1dd; border: 2px solid var(--bad); border-radius: 10px; padding: 8px 10px; color: var(--bad); font-weight: 800; }
+#banAsk { text-align: left; }
+#banAsk h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--bad); }
+#banAsk .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#banAsk .row { display: flex; gap: 10px; } #banAsk .row .btn { flex: 1; padding: 10px; }
+.lock .why { display: block; color: var(--bad); font-weight: 800; }
+.acctBox { border: 3px solid var(--ink); border-radius: 12px; padding: 10px 12px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+.acctBox h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; }
+.acctBox dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 14px; }
+.acctBox dt { color: var(--muted); } .acctBox dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -666,6 +684,20 @@ html.introOn, html.introOn body { background: #111a2e; }
 <div id="hurt"></div>
 <div id="feed" aria-live="polite"></div>
 
+<div id="banNote" class="panel" hidden role="alertdialog" aria-labelledby="bnTitle">
+  <div class="bnHead"><span class="bnBang">!!</span><h2 id="bnTitle">Du bist gebannt</h2><span class="bnBang">!!</span></div>
+  <p id="bnText"></p>
+  <p class="bnWhy" id="bnWhy" hidden></p>
+  <button class="btn primary" id="bnOk" type="button">Verstanden</button>
+</div>
+<div id="banAsk" class="panel" hidden role="dialog" aria-labelledby="baTitle">
+  <h2 id="baTitle">Bannen</h2>
+  <p class="small" id="baText"></p>
+  <label class="label" for="baWhy">Grund (wird dem Spieler angezeigt)</label>
+  <input id="baWhy" class="field" maxlength="140" placeholder="z. B. Beleidigt andere Spieler" autocomplete="off">
+  <div class="chips" id="baChips"><button type="button" class="chip">Beleidigt andere</button><button type="button" class="chip">Schummelt</button><button type="button" class="chip">Stört absichtlich</button><button type="button" class="chip">Spam</button></div>
+  <div class="row"><button class="btn" id="baNo" type="button">Abbrechen</button><button class="btn danger" id="baYes" type="button">Bannen</button></div>
+</div>
 <div id="fsHelp" class="panel" hidden role="dialog" aria-labelledby="fsTitle">
   <h2 id="fsTitle">Vollbild</h2>
   <p id="fsText"></p>
@@ -741,7 +773,7 @@ html.introOn, html.introOn body { background: #111a2e; }
   <div class="inGlow"></div>
   <div class="inDust" id="inDust"></div>
   <div class="inSceneA">
-    <div class="inName" id="inName"><span class="L" style="--d:0.75s;--r:-14deg"><span>D</span></span><span class="L" style="--d:1.13s;--r:10deg"><span>e</span></span><span class="L" style="--d:1.51s;--r:-8deg"><span>m</span></span><span class="L" style="--d:1.89s;--r:12deg"><span>k</span></span><span class="L" style="--d:2.27s;--r:-10deg"><span>a</span></span><span class="L" style="--d:2.65s;--r:9deg"><span>r</span></span></div>
+    <div class="inNameWrap"><div class="inName" id="inName"><span class="L" style="--d:0.75s;--i:0"><span>D</span></span><span class="L" style="--d:1.13s;--i:1"><span>e</span></span><span class="L" style="--d:1.51s;--i:2"><span>m</span></span><span class="L" style="--d:1.89s;--i:3"><span>k</span></span><span class="L" style="--d:2.27s;--i:4"><span>a</span></span><span class="L" style="--d:2.65s;--i:5"><span>r</span></span></div></div>
     <div class="inBy">präsentiert</div>
   </div>
   <div class="inSceneB">
@@ -753,6 +785,11 @@ html.introOn, html.introOn body { background: #111a2e; }
 </div>
 <script>
 // Intro gleich beim Laden zeigen (deckt auch die Ladezeit ab)
+(function () { // damit der Name beim Aufbauen in der Mitte bleibt: Breite der schon sichtbaren Buchstaben messen
+  function measure() { var w = document.querySelector('#intro .inNameWrap'); if (!w) return; var ls = w.querySelectorAll('.L'), tot = 0, ws = [];
+    for (var i = 0; i < ls.length; i++) { ws.push(ls[i].offsetWidth); tot += ls[i].offsetWidth; } if (!tot) return;
+    var acc = 0; for (var k = 0; k < ws.length; k++) { acc += ws[k]; w.style.setProperty('--s' + (k + 1), ((tot - acc) / 2 / tot * 100).toFixed(2) + '%'); } }
+  measure(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure); })();
 (function () { var d = document.getElementById('inDust'), cols = ['#ff6b3d', '#ffc83d', '#fffdf6'];
   for (var k = 0; k < 26; k++) { var e = document.createElement('i'); e.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (6 + Math.random() * 14).toFixed(0) + 'px;--t:' + (5 + Math.random() * 6).toFixed(1) + 's;--w:-' + (Math.random() * 8).toFixed(1) + 's;background:' + cols[k % cols.length]; d.appendChild(e); } })();
 (function () { var seen = false; // bei jedem Start und jedem Neuladen zeigen (nur Testseiten können es mit ?nointro abschalten)
@@ -2319,9 +2356,14 @@ function hammerAction(cx, cy) {
   if (!hit) { if (cx === undefined) toast('Niemand in der Nähe'); return; }
   if (hit.g.position.distanceTo(P.pos) > 30) { toast('Zu weit weg!'); return; }
   if (hit.kind === 'peer' && hit.ref.look && (hit.ref.look.owner || (hit.ref.look.role && !(NET.me && NET.me.owner)))) { toast(hit.ref.look.owner ? 'Den Gründer kann man nicht bannen!' : hit.ref.look.role === 'creator' ? 'Haupt-Erfinder kann nur der Gründer bannen!' : 'Admins kann nur der Gründer bannen!'); return; }
-  explode(hit.kind === 'bot' ? botLook(hit.name) : peerLook(hit.ref), hit.g.position.clone(), hit.ref.facing || 0, hit.g.userData, new V3());
+  if (hit.kind === 'bot') explode(botLook(hit.name), hit.g.position.clone(), hit.ref.facing || 0, hit.g.userData, new V3());
   if (hit.kind === 'bot') { world.remove(hit.g); bots.splice(bots.indexOf(hit.ref), 1); banFrom(game, hit.name); }
-  else { hit.g.visible = false; hit.ref.target = null; netSend({ t: 'ban', name: hit.name, game }); }
+  if (hit.kind === 'peer') {
+    // erst den Grund abfragen, dann fliegt der Spieler raus
+    const ref = hit.ref, g0 = hit.g, nm = hit.name;
+    askBanReason(nm, game, reason => { explode(peerLook(ref), g0.position.clone(), ref.facing || 0, g0.userData, new V3()); g0.visible = false; ref.target = null; netSend({ t: 'ban', name: nm, game, reason }); oof(); toast(nm + ' gebannt!'); renderAdminBar(); });
+    return;
+  }
   oof(); toast(hit.name + ' gebannt!'); renderAdminBar();
 }
 function updateDebris(dt) {
@@ -2433,7 +2475,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-01.1';
+const BUILD = '2026-12-02.1';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2847,7 +2889,21 @@ function renderAdminTab() {
     <div class="label">Münzen schenken oder wegnehmen</div>
     <form id="fGift" class="sect"><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="gName" class="field" placeholder="Benutzername" aria-label="Benutzername" autocomplete="off" style="min-width:0;flex:2"><input id="gCoins" class="field" inputmode="numeric" placeholder="Anzahl" aria-label="Anzahl Münzen" autocomplete="off" style="min-width:0;flex:1"></div>
       <div class="row" style="gap:6px"><button class="btn go" type="submit" data-take="0">Schenken</button><button class="btn primary" type="submit" data-take="1">Wegnehmen</button></div></form>` : ''}
-    ${founder ? `<div class="label">Konto umbenennen (nur Gründer)</div>
+    ${founder ? `<div class="label">Konten verwalten (nur Gründer)</div>
+    <form id="fAcct" class="sect"><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="acName" class="field" list="acList" placeholder="Benutzername" aria-label="Benutzername" autocomplete="off" style="min-width:0;flex:1"><button class="btn primary" type="submit">Öffnen</button></div>
+      <datalist id="acList">${(NET.acctList || []).map(a => `<option value="${esc(a.name)}">${a.online ? 'online' : ''}</option>`).join('')}</datalist>
+      <p class="small" style="margin:0">${NET.acctTotal != null ? NET.acctTotal + ' Konten · ' + (NET.acctList || []).filter(a => a.online).length + ' gerade online' : 'Konten werden geladen …'}</p></form>
+    ${NET.acct ? (() => { const a = NET.acct, wear = Object.values(a.wear || {}).filter(Boolean).length, bans = Object.entries(a.bans || {}); return `<div class="acctBox">
+      <h3>${esc(a.name)} ${a.online ? '<span class="small" style="color:var(--go)">online' + (a.game ? ' · ' + esc(GAMES[a.game] || a.game) : '') + '</span>' : '<span class="small">offline</span>'}</h3>
+      <dl><dt>Rolle</dt><dd>${a.owner ? 'Gründer' : a.role === 'creator' ? 'Haupt-Erfinder' : a.role === 'admin' ? 'Admin' : 'Spieler'}</dd><dt>Alter</dt><dd>${a.age} Jahre (Jahrgang ${a.year})</dd>
+      <dt>Dabei seit</dt><dd>${a.created ? new Date(a.created).toLocaleDateString('de-DE') : '?'}</dd><dt>Münzen</dt><dd>${a.coins}</dd><dt>Sachen</dt><dd>${a.owned} gekauft · ${wear} angezogen</dd>
+      <dt>Freunde</dt><dd>${a.friends.length ? a.friends.map(esc).join(', ') : 'keine'}</dd>
+      <dt>Gebannt aus</dt><dd>${bans.length ? bans.map(([g, b]) => esc(GAMES[g] || g) + (b.reason ? ' (' + esc(b.reason) + ')' : '')).join(', ') : 'nichts'}</dd></dl>
+      <form id="fAcCoins" class="row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-start"><input id="acCoins" class="field" inputmode="numeric" placeholder="Münzen genau setzen" aria-label="Münzen" style="min-width:0;flex:1"><button class="btn go" type="submit">Setzen</button></form>
+      <form id="fAcPw" class="row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-start"><input id="acPw" class="field" type="text" autocomplete="off" placeholder="Neues Passwort (mind. 8 Zeichen)" aria-label="Neues Passwort" style="min-width:0;flex:1"><button class="btn primary" type="submit">Setzen</button></form>
+      <p class="small" style="margin:0">Mit einem neuen Passwort kannst du dich selbst in dieses Konto einloggen (Tab Freunde). Der Spieler wird dabei abgemeldet und bekommt eine Nachricht.</p>
+      <button class="btn" type="button" id="acClose">Schließen</button></div>`; })() : ''}
+    <div class="label">Konto umbenennen (nur Gründer)</div>
     <form id="fRename" class="sect"><div class="row" style="flex-wrap:nowrap;gap:6px"><input id="rOld" class="field" placeholder="Jetziger Name" aria-label="Jetziger Name" autocomplete="off" style="min-width:0;flex:1"><input id="rNew" class="field" placeholder="Neuer Name" aria-label="Neuer Name" autocomplete="off" maxlength="16" style="min-width:0;flex:1"></div>
       <button class="btn primary" type="submit">Umbenennen</button></form>
     <p class="small">Der Spieler meldet sich danach mit dem neuen Namen an. Passwort, Münzen, Sachen und Freunde bleiben gleich.</p>` : ''}
@@ -2864,11 +2920,12 @@ function renderAdminTab() {
     <form id="fBan" class="sect">
       <input id="bName" class="field" placeholder="Benutzername" autocomplete="off" aria-label="Benutzername">
       <select id="bGame" class="field" aria-label="Spiel">${gameOpts}</select>
-      <button class="btn primary" type="submit">Aus diesem Spiel bannen</button>
+      <input id="bWhy" class="field" maxlength="140" placeholder="Grund (wird dem Spieler angezeigt)" autocomplete="off" aria-label="Grund">
+      <button class="btn danger" type="submit">Aus diesem Spiel bannen</button>
     </form>
     <p class="small">Ein Bann gilt nur für das eine Spiel. Alle anderen Spiele kann der Spieler weiter spielen.</p>
     ${Object.entries(GAMES).map(([g, gname]) => {
-      const sv = (A.bans[g] || []).map(b => `<li>${esc(b.name)} <button class="btn" data-sunban="${g}|${esc(b.name)}">Wieder reinholen</button></li>`);
+      const sv = (A.bans[g] || []).map(b => `<li><span>${esc(b.name)}${b.reason ? `<span class="small" style="display:block;color:var(--bad)">Grund: ${esc(b.reason)}</span>` : ''}</span> <button class="btn" data-sunban="${g}|${esc(b.name)}">Wieder reinholen</button></li>`);
       const bt = (adminData.bans[g] || []).map((b, i) => `<li>${esc(b.name)} <span class="small">Testspieler</span> <button class="btn" data-unban="${g}|${i}">Wieder reinholen</button></li>`);
       return `<div class="label">Gebannt aus ${gname}</div>` + (sv.length + bt.length ? `<ul class="adminList">${sv.join('')}${bt.join('')}</ul>` : '<p class="small">Niemand gebannt.</p>');
     }).join('')}` : ''}`;
@@ -2879,10 +2936,15 @@ function renderAdminTab() {
   if ($('godBtn')) $('godBtn').onclick = () => togglePower('god');
   el.querySelectorAll('#infSeg button').forEach(b => b.onclick = () => { infOn = b.dataset.inf === '1'; store.set('klotzwelt-unendlich', infOn); $('coinCount').innerHTML = coinText(); beep('equip'); renderAdminTab(); });
   if ($('fGift')) $('fGift').onsubmit = e => { e.preventDefault(); const n = $('gName').value.trim(), c = Math.round(Number($('gCoins').value)); if (!n || !(c > 0)) { NET.msg = 'Gib einen Namen und eine Anzahl ein.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'giftCoins', name: n, coins: c, take: which(e).take === '1' }); $('gCoins').value = ''; };
+  if (founder && (!NET.acctAt || Date.now() - NET.acctAt > 20000)) { NET.acctAt = Date.now(); netSend({ t: 'acctList' }); }
+  if ($('fAcct')) $('fAcct').onsubmit = e => { e.preventDefault(); const n = $('acName').value.trim(); if (n) netSend({ t: 'acctInfo', name: n }); };
+  if ($('fAcCoins')) $('fAcCoins').onsubmit = e => { e.preventDefault(); const v = Math.round(Number($('acCoins').value)); if (v >= 0 && NET.acct) netSend({ t: 'acctSet', name: NET.acct.name, coins: v }); };
+  if ($('fAcPw')) $('fAcPw').onsubmit = e => { e.preventDefault(); const v = $('acPw').value; if (v.length < 8) { NET.msg = 'Das neue Passwort braucht mindestens 8 Zeichen.'; NET.msgBad = true; renderAdminTab(); return; } if (NET.acct) netSend({ t: 'acctSet', name: NET.acct.name, password: v }); $('acPw').value = ''; };
+  if ($('acClose')) $('acClose').onclick = () => { NET.acct = null; renderAdminTab(); };
   if ($('fRename')) $('fRename').onsubmit = e => { e.preventDefault(); const o = $('rOld').value.trim(), n = $('rNew').value.trim(); if (!o || !n) { NET.msg = 'Gib den jetzigen und den neuen Namen ein.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'renameUser', name: o, newName: n }); $('rOld').value = ''; $('rNew').value = ''; };
   if ($('fOwner')) $('fOwner').onsubmit = e => { e.preventDefault(); netSend({ t: 'claimCreator', code: $('oCode').value }); $('oCode').value = ''; };
   if ($('fDelAdm')) $('fDelAdm').onsubmit = e => { e.preventDefault(); const n = $('dName').value.trim(); if (n) { netSend({ t: 'adminRemove', name: n }); $('dName').value = ''; } };
-  if ($('fBan')) $('fBan').onsubmit = e => { e.preventDefault(); const n = $('bName').value.trim(); if (n) netSend({ t: 'ban', name: n, game: $('bGame').value }); };
+  if ($('fBan')) $('fBan').onsubmit = e => { e.preventDefault(); const n = $('bName').value.trim(); if (n) { netSend({ t: 'ban', name: n, game: $('bGame').value, reason: $('bWhy').value.trim() }); $('bWhy').value = ''; } };
   el.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => netSend({ t: 'adminRemove', name: b.dataset.remove }));
   el.querySelectorAll('[data-sunban]').forEach(b => b.onclick = () => { const [g, n] = b.dataset.sunban.split('|'); netSend({ t: 'unban', name: n, game: g }); });
   el.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => { const [g, i] = b.dataset.unban.split('|'); if (unbanFrom(g, +i)) toast('Zurückgeholt'); renderAdminTab(); });
@@ -6101,7 +6163,8 @@ function renderGames() {
     let note = card.querySelector('.lock');
     if (!note) { note = document.createElement('p'); note.className = 'small err lock'; card.appendChild(note); }
     note.hidden = !banned && !young;
-    note.textContent = banned ? `Du wurdest aus „${GAMES[g]}“ gebannt. Alle anderen Spiele kannst du weiter spielen.` : young ? (playerAge() == null ? `Ab ${GAME_AGE[g]} Jahren. Melde dich an oder gib in den Einstellungen dein Geburtsjahr an.` : `Dieses Spiel ist erst ab ${GAME_AGE[g]} Jahren.`) : '';
+    const bi = banned && NET && NET.me && NET.me.banInfo ? NET.me.banInfo[g] : null;
+    note.textContent = banned ? `Du wurdest aus „${GAMES[g]}“ gebannt.${bi && bi.reason ? ' Grund: ' + bi.reason + '.' : ''} Alle anderen Spiele kannst du weiter spielen.` : young ? (playerAge() == null ? `Ab ${GAME_AGE[g]} Jahren. Melde dich an oder gib in den Einstellungen dein Geburtsjahr an.` : `Dieses Spiel ist erst ab ${GAME_AGE[g]} Jahren.`) : '';
   }
   const box = $('inbox');
   const mine = adminData.mail.filter(m => !m.read && same(m.to, profile.name));
@@ -6176,17 +6239,20 @@ function netHandle(m) {
       applyServerProfile(m.me);
       if (mode !== 'menu' && mode !== 'win') netJoinGame(mode);
       renderFriendsIfOpen(); break;
-    case 'loggedOut': NET.me = null; NET.social = null; store.set('klotzwelt-token', null); clearPeers(); updateFriendDot(); renderFriendsIfOpen(); break;
+    case 'loggedOut': NET.me = null; NET.social = null; NET.acct = null; NET.acctList = null; NET.acctAt = 0; store.set('klotzwelt-token', null); clearPeers(); updateFriendDot(); renderFriendsIfOpen(); break;
     case 'kicked': NET.me = null; store.set('klotzwelt-token', null); clearPeers(); renderFriendsIfOpen(); break;
     case 'social': NET.social = m; updateFriendDot(); renderFriendsIfOpen(); break;
     case 'error': NET.msg = m.msg; NET.msgBad = true; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
     case 'notice': NET.msg = m.msg; NET.msgBad = false; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
-    case 'me': NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!isMain() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
+    case 'me': if (m.setCoins != null) { profile.coins = m.setCoins; saveProfile(); feed('Der Gründer hat deine Münzen auf ' + m.setCoins + ' gesetzt.'); }
+      NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!isMain() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
+    case 'acctList': NET.acctList = m.list; NET.acctTotal = m.total; renderAdminIfOpen(); break;
+    case 'acctInfo': if (m.acct) { NET.acct = m.acct; renderAdminIfOpen(); } else if (m.refresh) netSend({ t: 'acctInfo', name: m.refresh }); break;
     case 'adminData': NET.admin = m; renderAdminIfOpen(); renderAdminBar(); if (!$('banPanel').hidden) openBanPanel(); break;
     case 'banned':
       if (NET.me) NET.me.bans = [...new Set([...(NET.me.bans || []), m.game])];
       if (playingGame() === m.game) showMenu();
-      showInfo('Du bist gebannt', (m.by ? 'Du wurdest von einem Admin (' + m.by + ')' : 'Du wurdest von einem Admin') + ' aus „' + GAMES[m.game] + '“ gebannt. Alle anderen Spiele kannst du weiter spielen.');
+      showBanNote(m.game, m.by, m.reason);
       break;
     case 'roomJoined':
       NET.room = m.room; NET.roomGame = m.game; NET.myId = m.you; clearPeers();
@@ -7173,6 +7239,23 @@ const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)'
 const isPhoneIOS = /iPhone|iPod/.test(navigator.userAgent);
 const fsActive = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function fsLabel() { for (const id of ['fsBtn', 'fsBtn2']) { $(id).textContent = fsActive() ? 'Vollbild aus' : 'Vollbild'; $(id).hidden = standalone; } }
+function showBanNote(g, by, reason) {
+  $('bnText').textContent = (by ? 'Du wurdest von ' + by : 'Du wurdest von einem Admin') + ' aus „' + (GAMES[g] || g) + '“ gebannt. Alle anderen Spiele kannst du weiter spielen.';
+  $('bnWhy').hidden = !reason; $('bnWhy').textContent = reason ? 'Grund: ' + reason : '';
+  $('banNote').hidden = false; beep('bonk');
+}
+$('bnOk').onclick = () => { $('banNote').hidden = true; };
+// Bann-Hammer: erst nach dem Grund fragen, dann bannen
+let banAskDo = null;
+function askBanReason(name, game, onYes) {
+  $('baText').textContent = name + ' aus „' + (GAMES[game] || game) + '“ bannen?'; $('baWhy').value = '';
+  banAskDo = onYes; $('banAsk').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock();
+  setTimeout(() => $('baWhy').focus(), 50);
+}
+$('baChips').onclick = e => { const c = e.target.closest('.chip'); if (c) $('baWhy').value = c.textContent; };
+$('baNo').onclick = () => { $('banAsk').hidden = true; banAskDo = null; };
+$('baYes').onclick = () => { const f = banAskDo; $('banAsk').hidden = true; banAskDo = null; if (f) f($('baWhy').value.trim()); };
+$('baWhy').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('baYes').click(); if (e.key === 'Escape') $('baNo').click(); });
 function showInfo(title, text) { $('fsTitle').textContent = title; $('fsText').textContent = text; $('fsHelp').hidden = false; }
 function fsHelp(text) { showInfo('Vollbild', text); }
 async function toggleFullscreen() {
@@ -7258,10 +7341,7 @@ showMenu();
   let gone = false;
   const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); document.documentElement.classList.remove('introOn'); }, 520); };
   el.addEventListener('pointerdown', close); addEventListener('keydown', close, { once: true });
-  // bei jedem Aufschlag eines Buchstabens rüttelt der Name kurz, danach eine Welle mit Leuchten
-  const nm = el.querySelector('.inName'), since = () => Date.now() - window.__introT0;
-  [...nm.querySelectorAll('.L')].forEach((L, i) => setTimeout(() => { nm.classList.remove('thud'); void nm.offsetWidth; nm.classList.add('thud'); }, Math.max(0, (0.75 + i * 0.38 + 0.44) * 1000 - since())));
-  setTimeout(() => { nm.querySelectorAll('.L > span').forEach((sp, i) => { sp.style.animationDelay = (i * 0.08) + 's'; }); nm.classList.add('wave'); }, Math.max(0, 3350 - since()));
+  const since = () => Date.now() - window.__introT0;
   setTimeout(close, Math.max(400, 7000 - since()));
 })();
 requestAnimationFrame(frame);

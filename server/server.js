@@ -146,16 +146,17 @@ const MAX_MAIN = 10;
 const mainCount = () => Object.values(D().users).filter(x => x.role === 'creator').length;
 const ownerOk = () => !!(D().owner && D().users[D().owner] && D().users[D().owner].role === 'creator');
 const bansOf = u => Object.keys(GAMES).filter(g => (D().bans[g] || []).some(b => b.u === u));
+const banInfoOf = u => { const o = {}; for (const g of Object.keys(GAMES)) { const b = (D().bans[g] || []).find(x => x.u === u); if (b) o[g] = { by: b.by || null, reason: b.reason || '' }; } return o; };
 function adminData() {
   const admins = Object.entries(D().users).filter(([, x]) => x.role).map(([u, x]) => ({ name: x.name, role: x.role, owner: D().owner === u }));
   const bans = {};
-  for (const g of Object.keys(GAMES)) bans[g] = (D().bans[g] || []).map(b => ({ name: D().users[b.u] ? D().users[b.u].name : b.u, by: b.by, at: b.at }));
+  for (const g of Object.keys(GAMES)) bans[g] = (D().bans[g] || []).map(b => ({ name: D().users[b.u] ? D().users[b.u].name : b.u, by: b.by, at: b.at, reason: b.reason || '' }));
   return { t: 'adminData', admins, bans };
 }
 function pushAdmins() { for (const [u, c] of online) if (isAdminU(u)) send(c, adminData()); }
 function meOf(u) {
   const usr = D().users[u];
-  return { name: usr.name, age: ageGroup(usr.year), years: new Date().getFullYear() - usr.year, role: usr.role || null, owner: D().owner === u, noOwner: !ownerOk(), bans: bansOf(u), mail: (usr.mail || []).filter(m => !m.read).map(m => m.text), profile: usr.profile };
+  return { name: usr.name, age: ageGroup(usr.year), years: new Date().getFullYear() - usr.year, role: usr.role || null, owner: D().owner === u, noOwner: !ownerOk(), bans: bansOf(u), banInfo: banInfoOf(u), mail: (usr.mail || []).filter(m => !m.read).map(m => m.text), profile: usr.profile };
 }
 const lookOf = u => { const usr = D().users[u], p = usr.profile || {}; return { name: usr.name, role: usr.role || null, owner: D().owner === u, body: p.body, wear: p.wear, shape: p.shape, boardCustom: p.boardCustom || null }; };
 
@@ -355,6 +356,38 @@ function handle(c, m) {
       else if (!take) { other.mail = other.mail || []; other.mail.push({ text: users[c.user].name + ' hat dir ' + n + ' Münzen geschenkt!', at: now(), read: false }); }
       db.save(); return notice(c, take ? other.name + ' wurden ' + n + ' Münzen weggenommen.' : other.name + ' hat ' + n + ' Münzen bekommen.');
     }
+    case 'acctList': {
+      if (!D().owner || D().owner !== c.user) return err(c, 'Konten verwalten darf nur der Gründer.');
+      const list = Object.entries(users).map(([u, x]) => ({ name: x.name, online: !!online.get(u), role: x.role || null })).sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name));
+      return send(c, { t: 'acctList', list: list.slice(0, 1000), total: list.length });
+    }
+    case 'acctInfo': {
+      if (!D().owner || D().owner !== c.user) return err(c, 'Konten verwalten darf nur der Gründer.');
+      const u = low(m.name), x = users[u]; if (!x) return err(c, 'Diesen Spieler gibt es nicht.');
+      const p = x.profile || {}, oc = online.get(u);
+      return send(c, { t: 'acctInfo', acct: { name: x.name, created: x.created || null, year: x.year, age: new Date().getFullYear() - x.year, role: x.role || null, owner: D().owner === u,
+        coins: p.coins || 0, owned: (p.owned || []).length, wear: p.wear || {}, friends: (x.friends || []).filter(f => users[f]).map(f => users[f].name),
+        online: !!oc, game: oc && oc.room ? oc.room.game : null, bans: banInfoOf(u) } });
+    }
+    case 'acctSet': {
+      if (!D().owner || D().owner !== c.user) return err(c, 'Konten verwalten darf nur der Gründer.');
+      const u = low(m.name), x = users[u]; if (!x) return err(c, 'Diesen Spieler gibt es nicht.');
+      const done = [];
+      if (m.coins != null) { x.profile = x.profile || cleanProfile({}); x.profile.coins = Math.round(num(m.coins, 0, 1e7, x.profile.coins || 0)); done.push('Münzen auf ' + x.profile.coins + ' gesetzt'); }
+      if (m.password != null) {
+        const pw = String(m.password); if (pw.length < 8 || pw.length > 100) return err(c, 'Das neue Passwort braucht mindestens 8 Zeichen.');
+        x.pw = hashPw(pw);
+        // alle alten Anmeldungen dieses Kontos beenden (außer es ist der Gründer selbst)
+        if (u !== c.user) { for (const [k, v] of Object.entries(D().tokens)) if (v.u === u) delete D().tokens[k]; const oc = online.get(u); if (oc) { notice(oc, 'Der Gründer hat dein Passwort geändert. Bitte melde dich neu an.'); for (const y of [...oc.all]) { send(y, { t: 'loggedOut' }); logoutConn(y); } } }
+        x.mail = (x.mail || []).slice(-20); x.mail.push({ text: 'Der Gründer hat dein Passwort geändert.', at: now(), read: false });
+        done.push('neues Passwort gesetzt');
+      }
+      if (!done.length) return;
+      db.save();
+      const oc = online.get(u); if (oc) send(oc, { t: 'me', me: meOf(u), setCoins: m.coins != null ? x.profile.coins : undefined });
+      send(c, { t: 'acctInfo', acct: null, refresh: x.name });
+      return notice(c, x.name + ': ' + done.join(', ') + '.');
+    }
     case 'renameUser': {
       // Nur der Gründer darf Konten umbenennen. Alles, was auf den alten Namen zeigt, wird mit umgestellt.
       if (!D().owner || D().owner !== c.user) return err(c, 'Konten umbenennen darf nur der Gründer.');
@@ -424,11 +457,15 @@ function handle(c, m) {
       if (!other || !GAMES[g]) return err(c, 'Diesen Spieler gibt es nicht.');
       if (t === D().owner) return err(c, 'Den Gründer kann man nicht bannen.');
       if (isAdminU(t) && D().owner !== c.user) return err(c, 'Admins und Haupt-Erfinder kann nur der Gründer bannen.');
+      const reason = (str(m.reason, 140) || '').replace(/\s+/g, ' ').trim();
       D().bans[g] = D().bans[g] || [];
-      if (!D().bans[g].some(b => b.u === t)) D().bans[g].push({ u: t, by: users[c.user].name, at: now() });
+      const old = D().bans[g].find(b => b.u === t);
+      if (old) { if (reason) old.reason = reason; } else D().bans[g].push({ u: t, by: users[c.user].name, at: now(), reason });
+      const why = old ? old.reason || '' : reason;
       db.save();
       const oc = online.get(t);
-      if (oc) { send(oc, { t: 'banned', game: g, by: users[c.user].name }); send(oc, { t: 'me', me: meOf(t) }); for (const x of oc.all) if (x.room && x.room.game === g) leaveRoom(x); }
+      if (oc) { send(oc, { t: 'banned', game: g, by: users[c.user].name, reason: why }); send(oc, { t: 'me', me: meOf(t) }); for (const x of oc.all) if (x.room && x.room.game === g) leaveRoom(x); }
+      else { other.mail = (other.mail || []).slice(-20); other.mail.push({ text: '!! Du wurdest aus „' + GAMES[g] + '“ gebannt.' + (why ? ' Grund: ' + why : '') + ' Alle anderen Spiele kannst du weiter spielen.', at: now(), read: false }); }
       pushAdmins(); return notice(c, other.name + ' wurde aus ' + GAMES[g] + ' gebannt.');
     }
     case 'unban': {
@@ -446,7 +483,7 @@ function handle(c, m) {
     case 'mailRead': { for (const ml of users[c.user].mail || []) ml.read = true; db.save(); return; }
     case 'join': {
       if (!GAMES[m.game]) return;
-      if (bansOf(c.user).includes(m.game)) return send(c, { t: 'banned', game: m.game, by: null });
+      if (bansOf(c.user).includes(m.game)) { const bi = banInfoOf(c.user)[m.game] || {}; return send(c, { t: 'banned', game: m.game, by: bi.by || null, reason: bi.reason || '' }); }
       { const usr = D().users[c.user]; if (usr && GAME_AGE[m.game] && !usr.role && new Date().getFullYear() - usr.year < GAME_AGE[m.game]) return err(c, GAMES[m.game] + ' ist erst ab ' + GAME_AGE[m.game] + ' Jahren.'); }
       leaveRoom(c);
       let r = m.room ? rooms.get(String(m.room)) : null;
