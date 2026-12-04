@@ -531,18 +531,42 @@ html.introOn, html.introOn body { background: #111a2e; }
 .acctBox dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 14px; }
 .acctBox dt { color: var(--muted); } .acctBox dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
 
-/* Tasten-Rausch: Klang-Auswahl */
-#keyPick { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: popC .35s cubic-bezier(.2, 1.3, .4, 1) both; }
 /* Aufpoppen, ohne die Zentrierung zu verlieren */
 @keyframes popC { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%); } }
-#keyPick .kpBtn { hyphens: manual; }
-#keyPick h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
-#keyPick p { margin: 0; }
-#kpList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-.kpBtn { border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); padding: 12px 8px; font-weight: 800; box-shadow: 0 4px 0 var(--ink); transition: transform .06s, box-shadow .06s; }
-.kpBtn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
-.kpBtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-#keyPick .btn.primary { padding: 12px; font-size: 18px; }
+
+/* Tasten-Rausch: „+Punkte“ über den Tasten */
+#floaters { position: fixed; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+.fpt { position: absolute; transform: translate(-50%, -50%); font-family: var(--display); font-size: clamp(20px, 3.4vmin, 30px); color: var(--gold); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); animation: fptUp .9s cubic-bezier(.2, .9, .3, 1) forwards; white-space: nowrap; }
+@keyframes fptUp { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.5); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -230%) scale(.95); } }
+i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; background: var(--gold); border: 2px solid var(--ink); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2); vertical-align: -2px; margin-right: 5px; }
+/* Tasten-Shop */
+#kshopShade { position: fixed; inset: 0; z-index: 28; background: rgba(29, 42, 68, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fadeIn .2s both; }
+#kshop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 29; width: min(600px, calc(100% - 24px)); max-height: min(90%, 720px); box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 10px; animation: popC .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+.ksHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ksHead h2 { margin: 0 auto 0 0; font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--accent); -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; }
+.ksChip { border: 3px solid var(--ink); border-radius: 999px; padding: 3px 12px; background: var(--paper); font-weight: 800; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+.ksChip b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+.ksX { padding: 4px 11px; font-size: 16px; }
+.ksTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); border: 3px solid var(--ink); border-radius: 12px; padding: 4px; }
+.ksTab { border: 0; border-radius: 8px; padding: 9px; font-family: var(--display); font-size: 17px; background: transparent; }
+.ksTab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+#ksGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 44%), 1fr)); gap: 10px; overflow-y: auto; min-height: 0; padding: 2px 4px 6px 2px; }
+.ksCard { border: 3px solid var(--ink); border-radius: 14px; background: var(--soft); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 3px 3px 0 var(--ink); }
+.ksCard.sel { background: #fff2d6; border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+.ksCard b { font-family: var(--display); font-weight: 400; font-size: 17px; line-height: 1.1; hyphens: manual; }
+.ksSub { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: -6px; }
+.ksBtn { width: 100%; padding: 7px; font-size: 14px; }
+.ksBtn.on { background: var(--go); color: var(--paper); opacity: 1; }
+.kbPrev { width: 100%; background: var(--case); border-radius: 10px; padding: 6px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .3); }
+.kbPrev > div { display: flex; gap: 4px; }
+.kc { flex: 1; min-width: 0; height: 24px; border-radius: 5px; background: var(--c); color: var(--t); font: 900 9px/24px var(--body); text-align: center; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .22); overflow: hidden; }
+.ksPlay { width: 100%; height: 58px; border: 3px solid var(--ink); border-radius: 12px; background: var(--ink); color: var(--gold); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ksPlay svg { width: 26px; height: 26px; }
+.ksPlay .wave { display: flex; align-items: center; gap: 3px; height: 30px; }
+.ksPlay .wave i { width: 5px; height: 30%; border-radius: 3px; background: var(--gold); }
+.ksPlay .wave.go i { animation: ksWave .7s ease-in-out; } .ksPlay .wave i:nth-child(2) { animation-delay: .05s !important; } .ksPlay .wave i:nth-child(3) { animation-delay: .1s !important; } .ksPlay .wave i:nth-child(4) { animation-delay: .15s !important; } .ksPlay .wave i:nth-child(5) { animation-delay: .2s !important; }
+@keyframes ksWave { 0%, 100% { height: 30%; } 30% { height: 100%; } 60% { height: 55%; } }
+.ksNote { margin: 0; }
 </style>
 </head>
 <body>
@@ -671,7 +695,7 @@ html.introOn, html.introOn body { background: #111a2e; }
   <div id="stats"></div>
   <div id="crosshair" hidden></div>
   <div id="topright">
-    <button class="btn" id="keySndBtn" type="button" hidden>Klang</button>
+    <button class="btn" id="keySndBtn" type="button" hidden>Shop</button>
     <button class="btn" id="wshopBtn" type="button" hidden>Waffen-Shop (N)</button>
     <button class="btn" id="fsBtn2" type="button">Vollbild</button>
     <button class="btn" id="soundBtn" aria-pressed="true" hidden>Ton an</button>
@@ -698,11 +722,13 @@ html.introOn, html.introOn body { background: #111a2e; }
 <div id="hurt"></div>
 <div id="feed" aria-live="polite"></div>
 
-<div id="keyPick" class="panel" hidden role="dialog" aria-labelledby="kpTitle">
-  <h2 id="kpTitle">Wähle deinen Tasten-Klang</h2>
-  <p class="small">Tipp einen Klang an, um ihn zu hören. Im Spiel wechselst du ihn mit dem Knopf „Klang“ oder der Taste K.</p>
-  <div id="kpList"></div>
-  <button class="btn primary" id="kpGo" type="button">Los geht's!</button>
+<div id="floaters" aria-hidden="true"></div>
+<div id="kshopShade" hidden></div>
+<div id="kshop" class="panel" hidden role="dialog" aria-labelledby="ksTitle">
+  <div class="ksHead"><h2 id="ksTitle">Tasten-Shop</h2><span class="ksChip"><i class="kp"></i><b id="ksBal">0</b></span><span class="ksChip ksSpd">Tempo <b id="ksSpeed">x1.00</b></span><button class="btn ksX" id="ksClose" type="button" aria-label="Schließen">✕</button></div>
+  <div class="ksTabs" role="tablist"><button class="ksTab" type="button" role="tab" data-tab="sets">Keycap-Farben</button><button class="ksTab" type="button" role="tab" data-tab="snd">Klänge</button></div>
+  <div id="ksGrid"></div>
+  <p class="small ksNote">Punkte gibt es für jede Taste, auf die du springst, und auf dem Laufband. Je mehr Punkte du insgesamt sammelst, desto schneller wirst du.</p>
 </div>
 <div id="banNote" class="panel" hidden role="alertdialog" aria-labelledby="bnTitle">
   <div class="bnHead"><span class="bnBang">!!</span><h2 id="bnTitle">Du bist gebannt</h2><span class="bnBang">!!</span></div>
@@ -2496,7 +2522,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-04.3';
+const BUILD = '2026-12-05.1';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2521,7 +2547,7 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keydown', e0 => {
   if (e0.target.tagName === 'INPUT') return;
-  if (e0.code === 'Escape') { if (!$('wshopPanel').hidden) { $('wshopPanel').hidden = true; resumeGame(); return; } if (mode !== 'menu') { if (paused && !$('pConfirm').hidden && !$('pausePanel').hidden) pauseView(false); else if (paused && !$('settingsPanel').hidden) $('settingsPanel').hidden = true; else if (paused) resumeGame(); else openPause(); } return; }
+  if (e0.code === 'Escape') { if (!$('kshop').hidden) { closeKeyShop(); return; } if (!$('wshopPanel').hidden) { $('wshopPanel').hidden = true; resumeGame(); return; } if (mode !== 'menu') { if (paused && !$('pConfirm').hidden && !$('pausePanel').hidden) pauseView(false); else if (paused && !$('settingsPanel').hidden) $('settingsPanel').hidden = true; else if (paused) resumeGame(); else openPause(); } return; }
   if (mode === 'menu') return;
   const vc = virtKey(e0.code); if (!vc) return;
   if (vc === 'Mouse0' || vc === 'Mouse2') { if (!e0.repeat) actionDown(vc); return; }
@@ -6086,7 +6112,7 @@ const KEY_WORLDS = [
   { name: 'Lava-Tastatur', sky: 0x3a1612, case: 0x120c0b, alpha: [[0x2e2a2a, '#ffb347'], [0x3d2a26, '#ff8a3d']], mod: [[0xff5a1f, '#1a0d08'], [0xc23a1a, '#ffd9a8']], accent: [0xffd23f, '#1a0d08'], night: true },
   { name: 'Weltraum', sky: 0x080b1c, case: 0x1b1f38, alpha: [[0xf4f4f8, '#1d2a44'], [0xd8d6f0, '#3b2f7a']], mod: [[0x6a4fd6, '#ffffff'], [0x2a2f5c, '#ffd23f']], accent: [0xffc83d, '#1d2a44'], night: true }
 ];
-const KEY_WORLD_LEN = 260, KU = 3; // Meter pro Welt, Breite einer Taste (riesig)
+const KEY_WORLD_LEN = 260, KU = 2.4; // Meter pro Welt, Breite einer Taste (groß)
 const KEY_ROWS = ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM', '1234567890'];
 const MOD_LABELS = ['ESC', 'TAB', 'SHIFT', 'STRG', 'ALT', 'ENTF', 'POS1', 'ENDE', 'F1', 'F2', 'F5', 'F12'];
 // Beschriftung: ein weißes Bild pro Zeichen, die Farbe kommt vom Material (spart Grafikspeicher)
@@ -6146,15 +6172,15 @@ function keyDeco(M, z) {
 // eine Tastatur-Reihe: dunkles Gehäuse, darauf farbige Keycaps nebeneinander (jede einzeln drückbar)
 // keys: [[Breite in Tasten, Beschriftung, Art], ...]; Art: 'a' Buchstabe, 'm' Sondertaste, 'x' Akzent
 function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
-  const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], total = keys.reduce((s, k) => s + k[0], 0), d = KU * depth;
+  const W = keySet(), total = keys.reduce((s, k) => s + k[0], 0), d = KU * depth; // Keycaps im gewählten Farbset
   const row = { keys: [], z, base: top, x: cx, type, t: -1, ph: Math.random() * 6, amp: 0, w: total * KU, d, world: M.genWorld };
   const g = new THREE.Group(); g.userData.keep = true;
   const caseH = 1.1, cw = total * KU + 0.6, cd = d + 0.6;
-  const cs = new THREE.Mesh(roundedBox(cw, caseH, cd, 0.3), tc(type === 'fall' ? 0x5a2a1a : W.case)); cs.position.y = -1 + 0.3 - caseH / 2; cs.castShadow = true; g.add(cs);
+  const cs = new THREE.Mesh(roundedBox(cw, caseH, cd, 0.3), tc(type === 'fall' ? 0x5a2a1a : W.case)); cs.position.y = -0.85 + 0.28 - caseH / 2; cs.castShadow = true; g.add(cs);
   const ol = new THREE.Mesh(roundedBox(cw, caseH, cd, 0.18), outlineMat); ol.scale.set((cw + 0.08) / cw, (caseH + 0.08) / caseH, (cd + 0.08) / cd); cs.add(ol);
   let x0 = -total * KU / 2;
   for (const [wu, label, kind] of keys) {
-    const w = KU * wu - 0.2, h = 1, dd = d - 0.2, kx = x0 + KU * wu / 2; x0 += KU * wu;
+    const w = KU * wu - 0.18, h = 0.85, dd = d - 0.18, kx = x0 + KU * wu / 2; x0 += KU * wu;
     const [col, text] = type === 'fall' ? [0xff8a2b, '#3a1a0a'] : type === 'boost' && label === '>>' ? [0x3fdc7a, '#0d2a14'] : kind === 'x' ? W.accent : kind === 'm' ? W.mod[Math.random() < 0.7 ? 0 : 1] : (() => { const q = Math.random(); return q < 0.1 ? W.accent : q < 0.24 ? W.mod[1] : q < 0.32 ? W.mod[0] : W.alpha[q < 0.75 ? 0 : 1]; })();
     const kg = new THREE.Group();
     const cap = new THREE.Mesh(roundedBox(w, h, dd, 0.24), tc(col)); cap.castShadow = true; kg.add(cap);
@@ -6168,103 +6194,202 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
   M.rows.push(row); return row;
 }
 const alphaKeys = (n, row = KEY_ROWS[Math.floor(Math.random() * 3)]) => { const o = Math.floor(Math.random() * row.length); return Array.from({ length: n }, (_, i) => [1, row[(o + i) % row.length], 'a']); };
+// ---------- Spielstand von Tasten-Rausch (bleibt gespeichert) ----------
+// bal = Punkte zum Ausgeben, total = alle jemals gesammelten Punkte (machen dich schneller)
+const KEY_SHOP_SOUNDS = [
+  ['thock', 'Thock', 'tief und satt', 0], ['linear', 'Linear', 'glatt und leise', 300], ['clicky', 'Klicky', 'hell, doppelter Klick', 600],
+  ['creamy', 'Schoko-Creamy', 'weich und cremig', 1000], ['pop', 'Bubble', 'kleiner Plopp', 1500], ['typewriter', 'Schreib­maschine', 'mit Glöckchen', 2500]
+];
+const KEY_SETS = [
+  { id: 'klassik', name: 'Klassik', price: 0, case: 0x3a4152, alpha: [[0xf2efe6, '#3a3f4a'], [0xdcd8cc, '#3a3f4a']], mod: [[0x8f96a3, '#ffffff'], [0x6b7383, '#ffffff']], accent: [0xff8a2b, '#ffffff'] },
+  { id: 'mint', name: 'Mint & Blau', price: 400, case: 0x24324a, alpha: [[0xf4fbf8, '#24324a'], [0x9fe3c9, '#1d4a3a']], mod: [[0x3b7de0, '#ffffff'], [0x2a5aa8, '#ffffff']], accent: [0xffd23f, '#24324a'] },
+  { id: 'ozean', name: 'Ozean', price: 800, case: 0x10243e, alpha: [[0xeaf6ff, '#10406b'], [0xb8e2f2, '#10406b']], mod: [[0x1f5fa8, '#eaf6ff'], [0x0f7d8c, '#eaf6ff']], accent: [0x22c6e0, '#10243e'] },
+  { id: 'retro', name: 'Retro', price: 1200, case: 0x5a3d26, alpha: [[0xf4e6c8, '#5a3a1e'], [0xe9d4a8, '#5a3a1e']], mod: [[0xb5653a, '#fff3dd'], [0x7a8f5a, '#fff3dd']], accent: [0xe2552c, '#fff3dd'] },
+  { id: 'neon', name: 'Neon', price: 2000, case: 0x0d1022, alpha: [[0x2d3352, '#6ff0ff'], [0x3a2f5c, '#ff9bf0']], mod: [[0xff3bd2, '#1a1030'], [0x22c6e0, '#0d1022']], accent: [0xffe14d, '#1a1030'] },
+  { id: 'lava', name: 'Lava', price: 3000, case: 0x120c0b, alpha: [[0x2e2a2a, '#ffb347'], [0x3d2a26, '#ff8a3d']], mod: [[0xff5a1f, '#1a0d08'], [0xc23a1a, '#ffd9a8']], accent: [0xffd23f, '#1a0d08'] },
+  { id: 'bonbon', name: 'Bonbon', price: 4000, case: 0x4a2f5a, alpha: [[0xffe3ef, '#7a2f5a'], [0xe6dcff, '#4a2f7a']], mod: [[0xff8fc0, '#ffffff'], [0x9be7d3, '#2a4a40']], accent: [0xffd96b, '#5a3a1e'] },
+  { id: 'gold', name: 'Schwarz & Gold', price: 6000, case: 0x0c0c10, alpha: [[0x202026, '#ffd36b'], [0x2c2c34, '#ffd36b']], mod: [[0xc9a03a, '#141418'], [0x8a6c22, '#fff2c8']], accent: [0xffd36b, '#141418'] },
+  { id: 'nacht', name: 'Mitternacht', price: 8000, case: 0x080b1c, alpha: [[0x1b2140, '#c9d6ff'], [0x252b52, '#9fb3ff']], mod: [[0x6a4fd6, '#ffffff'], [0x3b2f8a, '#ffd23f']], accent: [0xff6b3d, '#ffffff'] }
+];
+function keyState() {
+  if (keyState.s) return keyState.s;
+  const d = store.get('klotzwelt-tasten', null) || {};
+  const s = { bal: Math.max(0, Math.round(d.bal || 0)), total: Math.max(0, Math.round(d.total || 0)), best: d.best || 0, snd: d.snd || keySound || 'thock', set: d.set || 'klassik', own: { snd: Array.isArray(d.own && d.own.snd) ? d.own.snd : ['thock'], set: Array.isArray(d.own && d.own.set) ? d.own.set : ['klassik'] } };
+  if (!s.own.snd.includes('thock')) s.own.snd.push('thock'); if (!s.own.set.includes('klassik')) s.own.set.push('klassik');
+  if (!s.own.snd.includes(s.snd)) s.snd = 'thock'; if (!s.own.set.includes(s.set)) s.set = 'klassik';
+  keySound = s.snd; return (keyState.s = s);
+}
+function keySave() { const s = keyState(); store.set('klotzwelt-tasten', s); keySound = s.snd; }
+const keySet = () => KEY_SETS.find(x => x.id === keyState().set) || KEY_SETS[0];
+// Tempo: je mehr Punkte du insgesamt gesammelt hast, desto schneller (bis gut das Doppelte)
+const keySpeed = () => Math.min(2.1, 1 + 0.5 * Math.log10(1 + keyState().total / 300));
+function keyPoints(n, at) {
+  const s = keyState(); s.bal += n; s.total += n; keySave.t = (keySave.t || 0) + 1; if (keySave.t % 8 === 0) keySave();
+  if (at) floatPts('+' + n, at);
+}
+// „+Punkte“ über der Taste: kurz hochsteigen und verblassen
+function floatPts(text, at) {
+  const box = $('floaters'); if (!box || box.childElementCount > 14) return;
+  const v = at.clone().project(camera); if (v.z > 1) return;
+  const e = document.createElement('div'); e.className = 'fpt'; e.textContent = text;
+  e.style.left = Math.round((v.x + 1) / 2 * innerWidth) + 'px'; e.style.top = Math.round((1 - v.y) / 2 * appH()) + 'px';
+  box.appendChild(e); setTimeout(() => e.remove(), 950);
+}
+function signMesh(text, w, h, bg, fg) {
+  // eigenes Bild im richtigen Seitenverhältnis, damit die Schrift nicht verzerrt wird
+  signMesh.c = signMesh.c || new Map(); const key = text + '|' + bg + '|' + fg + '|' + w + '|' + h;
+  let mat = signMesh.c.get(key);
+  if (!mat) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = '#1d2a44'; g.lineWidth = 12; g.strokeRect(6, 6, c.width - 12, c.height - 12);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let fs = Math.floor(c.height * 0.62); g.font = `400 ${fs}px 'Lilita One', 'Arial Black', sans-serif`;
+    while (g.measureText(text).width > c.width * 0.86 && fs > 10) { fs -= 2; g.font = `400 ${fs}px 'Lilita One', 'Arial Black', sans-serif`; }
+    g.fillText(text, c.width / 2, c.height / 2 + fs * 0.06);
+    const tex = new THREE.CanvasTexture(c); mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }); signMesh.c.set(key, mat);
+  }
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+}
+// ---------- Die Start-Halle: Tastatur-Boden, Laufband und Shop ----------
+const LOBBY = { x0: -18, x1: 18, z0: 3, z1: 21 };
+function keyLobby(M) {
+  const S = keySet(), g = new THREE.Group(), w = LOBBY.x1 - LOBBY.x0, d = LOBBY.z1 - LOBBY.z0, cx = (LOBBY.x0 + LOBBY.x1) / 2, cz = (LOBBY.z0 + LOBBY.z1) / 2;
+  const base = addBox(cx, -0.8, cz, w, 1.6, d, S.case); base.mesh.material = tc(S.case);
+  // flache Keycaps als Bodenmuster (man läuft darüber, sie sind nur Deko)
+  const tile = roundedBox(2.2, 0.3, 2.2, 0.25, 3), mm = new THREE.Matrix4(), cols = [S.alpha[0][0], S.alpha[1][0], S.mod[0][0], S.accent[0]], inst = cols.map(c => { const m = new THREE.InstancedMesh(tile, tc(c), 200); m.count = 0; g.add(m); return m; });
+  let sd = 3; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  for (let x = LOBBY.x0 + 1.25; x < LOBBY.x1 - 1; x += 2.4) for (let z = LOBBY.z0 + 1.25; z < LOBBY.z1 - 1; z += 2.4) {
+    if (x < -9 && z > 5 && z < 19) continue; // Platz fürs Laufband
+    const q = rnd(), m = inst[q < 0.55 ? 0 : q < 0.8 ? 1 : q < 0.93 ? 2 : 3]; mm.makeTranslation(x, -0.13, z); m.setMatrixAt(m.count++, mm);
+  }
+  for (const m of inst) m.instanceMatrix.needsUpdate = true;
+  // Laufband: Keycaps laufen nach hinten, du läufst dagegen und sammelst Punkte
+  const bw = 6, bl = 14, bx = -13.5, bz = 12;
+  const belt = addBox(bx, -0.2, bz, bw, 0.44, bl, 0x1d2233); belt.belt = true;
+  for (const sx of [-1, 1]) { const rail = addBox(bx + sx * (bw / 2 + 0.4), 0.6, bz, 0.6, 1.2, bl, 0x8f96a3); rail.mesh.material = tc(0x8f96a3); }
+  const beltCaps = new THREE.Group(); g.add(beltCaps);
+  const bcap = roundedBox(2.5, 0.35, 1.9, 0.22, 3);
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { const c = new THREE.Mesh(bcap, tc(cols[(i + j) % 2 ? 0 : (i % 3 === 0 ? 3 : 2)])); c.position.set(bx + (j - 0.5) * 2.8, 0.05, 0); c.userData.k = i; beltCaps.add(c); }
+  const s1 = signMesh('LAUFBAND', 6, 1.5, '#ff6b3d', '#fffdf6'); s1.position.set(bx, 4.2, bz + bl / 2 + 0.1); g.add(s1);
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4, 0.3), tc(0x8f96a3)); p.position.set(bx + sx * 2.8, 2, bz + bl / 2); g.add(p); }
+  // Shop-Stand
+  const sx = 12.5, sz = 13;
+  const counter = addBox(sx, 0.7, sz, 7, 1.4, 2.4, 0xff6b3d); counter.mesh.material = tc(0xff6b3d);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.25, 2.8), tc(0xfffdf6)); top.position.set(sx, 1.52, sz); g.add(top);
+  for (const ox of [-3.4, 3.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), tc(0xfffdf6)); p.position.set(sx + ox, 2.6, sz - 1.2); g.add(p); }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.5, 3.6), tc(0xffc83d)); roof.position.set(sx, 5.3, sz - 0.6); g.add(roof);
+  const s2 = signMesh('TASTEN-SHOP', 7, 1.6, '#1d2a44', '#ffc83d'); s2.position.set(sx, 6.4, sz - 0.6); g.add(s2);
+  for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(roundedBox(1, 0.5, 1, 0.15, 3), tc(cols[i % 4])); c.position.set(sx - 2.4 + i * 1.2, 1.9, sz); c.rotation.y = (i - 2) * 0.12; g.add(c); }
+  const s3 = signMesh('START', 5, 1.4, '#2bb673', '#fffdf6'); s3.position.set(0, 5, LOBBY.z0 - 0.2); g.add(s3);
+  for (const ox of [-3, 3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5, 0.35), tc(0x2bb673)); p.position.set(ox, 2.5, LOBBY.z0); g.add(p); }
+  world.add(g);
+  M.lobby = { belt, beltCaps, bx, bz, bl, bw, shop: new V3(sx, 0, sz + 2.2) };
+}
 Object.assign(MINI, {
   keys: {
-    name: 'Tasten-Rausch', prev: [[14, 9, 14], [0, 0, -14]], color: '#dfe9ff', solo: true,
-    desc: 'Lauf und spring über riesige Tastaturen mit bunten Keycaps! Jede Taste klickt unter deinen Füßen, mit Klängen zum Auswählen. Du wirst immer schneller, sammelst Punkte für jeden Meter und jede Taste und kommst alle 220 Meter in eine neue Welt.',
-    hint: () => isTouch ? 'Joystick laufen · Sprung-Knopf springen · nicht runterfallen!' : 'WASD laufen · Leertaste springen · K: Klang wechseln',
+    name: 'Tasten-Rausch', prev: [[16, 11, 30], [0, 0, 4]], color: '#dfe9ff', solo: true,
+    desc: 'Lauf und spring über riesige Tastaturen mit bunten Keycaps! Jede Taste klickt unter deinen Füßen und bringt Punkte. Mit Punkten wirst du schneller und kaufst im Tasten-Shop neue Klänge und Keycap-Farben. Auf dem Laufband kannst du Punkte erlaufen.',
+    hint: () => isTouch ? 'Joystick laufen · Sprung-Knopf springen · Shop: am Stand oder Knopf „Shop“' : 'WASD laufen · Leertaste springen · K: Shop',
     build() {
-      clearWorld(); setAtmosphere('day');
-      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 30, decoZ: 0, genZ: 2, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, score: 0, touched: 0, lives: 3, started: false, safe: new V3(0, 0, KU), worldNow: 0, boost: 0, best: store.get('klotzwelt-tasten-best', 0) };
+      clearWorld(); setAtmosphere('day'); keyState();
+      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 40, decoZ: 0, genZ: 0, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, streak: 0, worldNow: 0, boost: 0, safe: new V3(0, 0, 10), stepT: 0, shopNear: false };
       mg = M;
-      // Start: drei volle Tastatur-Reihen und eine Leertasten-Reihe
-      keyRow(M, 0, 0, KU, [[1.5, 'TAB', 'm'], ...alphaKeys(5, 'QWERTZUIOP'), [1.5, 'ENTF', 'm']]);
-      keyRow(M, 0, 0, 0, [[1.75, 'CAPS', 'm'], ...alphaKeys(5, 'ASDFGHJKL'), [1.25, 'ENTER', 'x']]);
-      keyRow(M, 0, 0, -KU, [[1.25, 'STRG', 'm'], [1, 'ALT', 'm'], [4, 'START', 'x'], [1, 'ALT', 'm'], [1.25, 'STRG', 'm']]);
-      M.genZ = -KU * 1.5 - 0.2;
-      MINI.keys.applyWorld(0);
-      for (let i = 0; i < 14; i++) MINI.keys.segment();
-      setSpawn(0, 0, KU);
+      keyLobby(M);
+      MINI.keys.newCourse();
+      setSpawn(0, 0, 12);
       return M;
     },
+    // Strecke (neu) aufbauen: beim Start und jedes Mal, wenn man runterfällt
+    newCourse() {
+      const M = mg;
+      for (const rw of M.rows) MINI.keys.removeRow(rw); M.rows = [];
+      for (const c of M.coins) world.remove(c.m); M.coins = [];
+      for (const d of M.decos) world.remove(d.g); M.decos = [];
+      for (const h of M.halls) world.remove(h.g); M.halls = [];
+      Object.assign(M, { genZ: LOBBY.z0 + 0.6, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, worldNow: 0, hallZ: 40, decoZ: 0 });
+      M.safe.set(0, 0, 12);
+      MINI.keys.applyWorld(0);
+      for (let i = 0; i < 12; i++) MINI.keys.segment();
+    },
     applyWorld(i) {
-      const W = KEY_WORLDS[i % KEY_WORLDS.length];
-      // in der Halle: Hintergrund und Nebel in der Farbe der Wände, damit die Ferne darin verschwindet
-      const bg = new THREE.Color(W.case).lerp(new THREE.Color(W.sky), W.night ? 0.25 : 0.45);
+      const W = KEY_WORLDS[i % KEY_WORLDS.length], bg = new THREE.Color(W.case).lerp(new THREE.Color(W.sky), W.night ? 0.25 : 0.45);
       scene.background.copy(bg); scene.fog.color.copy(bg); scene.fog.near = 40; scene.fog.far = 135;
       hemi.intensity = W.night ? 0.7 : 0.8; sun.intensity = W.night ? 0.5 : 0.7; flash.intensity = 0; glowL.intensity = 0;
     },
-    // ein Stück Strecke anhängen; je weiter, desto größer die Lücken und desto mehr Fallen
     segment() {
       const M = mg, dd = Math.min(1, (-M.genZ) / 1100), r = Math.random;
       if (-M.genZ > (M.genWorld + 1) * KEY_WORLD_LEN) {
-        // Weltgrenze: breiter ENTER-Block als Rastplatz, danach die nächste Welt
         M.genWorld++; M.genZ -= 0.6;
         for (let j = 0; j < 2; j++) { const rw = keyRow(M, M.genX, M.genY, M.genZ - KU / 2, j ? [[2, 'SHIFT', 'm'], [3, 'ENTER', 'x'], [2, 'SHIFT', 'm']] : alphaKeys(7)); if (j) rw.gate = M.genWorld; M.genZ -= KU; }
         M.genZ -= 0.2; return;
       }
-      const gap = () => 0.9 + dd * 1.8 + r() * (0.6 + dd * 0.6); // Lücke von Kante zu Kante
+      const gap = () => 0.8 + dd * 1.7 + r() * (0.6 + dd * 0.6);
       const types = ['rows', 'rows', 'rows', 'stairs', 'space', 'mods', 'narrow'];
-      if (dd > 0.06) types.push('fall', 'bob');
-      if (dd > 0.2) types.push('slide', 'fall', 'zigzag');
-      if (dd > 0.35) types.push('bob', 'slide', 'boost', 'narrow');
+      if (dd > 0.05) types.push('fall', 'bob');
+      if (dd > 0.18) types.push('slide', 'fall', 'zigzag', 'boost');
+      if (dd > 0.35) types.push('bob', 'slide', 'narrow');
       const t = M.segN < 2 ? 'rows' : types[Math.floor(r() * types.length)];
       M.segN++;
-      const clampX = () => { M.genX = Math.max(-9, Math.min(9, M.genX)); };
+      const clampX = () => { M.genX = Math.max(-8, Math.min(8, M.genX)); };
       const put = (keys, type = 'normal', depth = 1, g = gap()) => { M.genZ -= g; const rw = keyRow(M, M.genX, M.genY, M.genZ - KU * depth / 2, keys, type, depth); M.genZ -= KU * depth; return rw; };
       const coin = () => M.coins.push(mgCoin(M.genX, M.genY + 1.4, M.genZ + KU / 2));
       if (t === 'rows') {
         const n = 3 + Math.floor(r() * 3);
-        for (let i = 0; i < n; i++) { M.genX += (r() - 0.5) * 4.4; clampX(); if (r() < 0.3) M.genY += r() < 0.5 ? -0.8 : 0.9; put(alphaKeys(Math.max(2, 6 - Math.floor(dd * 3) - Math.floor(r() * 2)))); if (r() < 0.3) coin(); }
+        for (let i = 0; i < n; i++) { M.genX += (r() - 0.5) * 3.6; clampX(); if (r() < 0.3) M.genY += r() < 0.5 ? -0.7 : 0.8; put(alphaKeys(Math.max(2, 6 - Math.floor(dd * 3) - Math.floor(r() * 2)))); if (r() < 0.3) coin(); }
       } else if (t === 'stairs') {
-        for (let i = 0; i < 5; i++) { M.genY += 0.9 + dd * 0.25; put(Array.from({ length: 4 }, (_, j) => [1, KEY_ROWS[3][(i * 4 + j) % 10], 'a']), 'normal', 1, 0.35 + dd * 0.6); }
+        for (let i = 0; i < 5; i++) { M.genY += 0.85 + dd * 0.2; put(Array.from({ length: 4 }, (_, j) => [1, KEY_ROWS[3][(i * 4 + j) % 10], 'a']), 'normal', 1, 0.3 + dd * 0.5); }
         coin();
       } else if (t === 'space') {
         put([[1.25, 'STRG', 'm'], [1, 'ALT', 'm'], [5, 'SPACE', 'm'], [1, 'ALT', 'm'], [1.25, 'STRG', 'm']]);
         if (r() < 0.5) coin();
       } else if (t === 'mods') {
-        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 4.4; clampX(); const a = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], b = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)]; put([[1.5, a, 'm'], [1, KEY_ROWS[2][Math.floor(r() * 7)], 'a'], [1.5, b, 'm']]); }
+        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 3.6; clampX(); const a = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], b = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)]; put([[1.5, a, 'm'], [1, KEY_ROWS[2][Math.floor(r() * 7)], 'a'], [1.5, b, 'm']]); }
       } else if (t === 'narrow') {
-        // einzelne Tasten: hier zählt genaues Springen
-        for (let i = 0; i < 4; i++) { M.genX += (r() - 0.5) * 3.5; clampX(); put(alphaKeys(1), 'normal', 1, gap() * 0.85); }
+        for (let i = 0; i < 4; i++) { M.genX += (r() - 0.5) * 3; clampX(); put(alphaKeys(1), 'normal', 1, gap() * 0.85); }
         coin();
       } else if (t === 'zigzag') {
-        for (let i = 0; i < 4; i++) { M.genX = (i % 2 ? 5 : -5) + (r() - 0.5) * 2; put(alphaKeys(2), 'normal', 1, gap() * 0.6); }
+        for (let i = 0; i < 4; i++) { M.genX = (i % 2 ? 4 : -4) + (r() - 0.5) * 1.6; put(alphaKeys(2), 'normal', 1, gap() * 0.6); }
         M.genX = 0;
       } else if (t === 'fall') {
-        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 3.2; clampX(); put(alphaKeys(3), 'fall', 1, gap() * 0.85); }
+        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 2.6; clampX(); put(alphaKeys(3), 'fall', 1, gap() * 0.85); }
       } else if (t === 'bob') {
-        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'bob', 1, gap() * 0.85); rw.ph = i * 1.2; rw.amp = 1.2 + dd * 0.8; }
+        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'bob', 1, gap() * 0.85); rw.ph = i * 1.2; rw.amp = 1 + dd * 0.7; }
       } else if (t === 'slide') {
-        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(2), 'slide', 1, gap() * 0.85); rw.ph = i * 1.7; rw.amp = 2.6 + dd * 2; }
+        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(2), 'slide', 1, gap() * 0.85); rw.ph = i * 1.7; rw.amp = 2.2 + dd * 1.6; }
       } else if (t === 'boost') {
         put([[1, KEY_ROWS[0][3], 'a'], [1.5, '>>', 'x'], [1, KEY_ROWS[0][4], 'a']], 'boost');
         for (let i = 0; i < 2; i++) put(alphaKeys(3), 'normal', 1, gap() + 0.8);
       }
-      M.genY = Math.max(-4, Math.min(18, M.genY));
+      M.genY = Math.max(-4, Math.min(16, M.genY));
       if (M.genZ < M.decoZ - 26) { M.decoZ = M.genZ; keyDeco(M, M.genZ); }
-      while (M.hallZ > M.genZ - 60) { keyHall(M, M.hallZ); M.hallZ -= 48; }
+      while (M.hallZ > M.genZ - 60) { keyHall(M, M.hallZ); M.hallZ -= HALL_LEN; }
     },
     removeRow(rw) { for (const k of rw.keys) { const i = solids.indexOf(k.s); if (i >= 0) solids.splice(i, 1); } world.remove(rw.g); },
     update(dt) {
-      const M = mg, live = mode === 'keys';
-      if (live && !M.started) {
-        P.pos.set(0, 0, KU); P.vel.set(0, 0, 0);
-        if (!M.pickShown) { M.pickShown = true; keyAudioSession(true); if (window.__keyPicked) { M.started = true; toast('Los!'); } else { window.__keyPicked = true; openKeyPick(); } }
-        return;
-      }
-      if (live) game.time += dt;
+      const M = mg, live = mode === 'keys', st = keyState();
+      if (live) { game.time += dt; keyAudioSession(true); }
       M.boost = Math.max(0, M.boost - dt);
-      runMul = 1 + Math.min(0.75, M.dist / 1500) + (M.boost > 0 ? 0.45 : 0);
+      runMul = keySpeed() + (M.boost > 0 ? 0.4 : 0);
       while (M.genZ > P.pos.z - 95) MINI.keys.segment();
       for (let i = M.rows.length - 1; i >= 0; i--) { const rw = M.rows[i]; if (rw.z > P.pos.z + 35) { MINI.keys.removeRow(rw); M.rows.splice(i, 1); } }
       for (let i = M.coins.length - 1; i >= 0; i--) { const c = M.coins[i]; if (c.z > P.pos.z + 35) { world.remove(c.m); M.coins.splice(i, 1); } }
       for (let i = M.decos.length - 1; i >= 0; i--) { const d = M.decos[i]; if (d.z > P.pos.z + 70) { world.remove(d.g); M.decos.splice(i, 1); } }
-      for (let i = M.halls.length - 1; i >= 0; i--) { const h = M.halls[i]; if (h.z - 48 > P.pos.z + 60) { world.remove(h.g); M.halls.splice(i, 1); } }
+      for (let i = M.halls.length - 1; i >= 0; i--) { const h = M.halls[i]; if (h.z - HALL_LEN > P.pos.z + 60) { world.remove(h.g); M.halls.splice(i, 1); } }
       mgCoins(M.coins, dt, live, 2);
-      for (const c of M.coins) if (c.taken && !c.counted) { c.counted = true; M.score += 25; }
+      for (const c of M.coins) if (c.taken && !c.counted) { c.counted = true; keyPoints(50, new V3(c.x, c.y + 0.5, c.z)); }
+      // Laufband: Keycaps wandern nach hinten; wer dagegen läuft, sammelt Punkte
+      const L = M.lobby, beltV = 6.5 * runMul;
+      L.beltCaps.children.forEach(c => { c.position.z = L.bz - L.bl / 2 + 1 + (((c.userData.k * 2 + tAll * beltV) % L.bl) + L.bl) % L.bl; c.visible = c.position.z < L.bz + L.bl / 2 - 0.9; });
+      if (live && P.onGround && P.ground === L.belt) {
+        P.pos.z += beltV * dt;
+        const moving = Math.hypot(P.vel.x, P.vel.z) > 3;
+        if (moving && (M.stepT -= dt) <= 0) { M.stepT = 0.28 / runMul; keyClick(st.snd); keyPoints(3, new V3(P.pos.x, P.pos.y + 2.4, P.pos.z)); }
+      }
+      // Shop-Stand: hinlaufen öffnet den Shop
+      const near = live && Math.hypot(P.pos.x - L.shop.x, P.pos.z - L.shop.z) < 2.6;
+      if (near && !M.shopNear) openKeyShop();
+      M.shopNear = near;
       for (const rw of M.rows) {
-        // ganze Reihe bewegt sich (wippen, rutschen, wegbrechen)
         let ry = rw.base, rx = rw.x;
         if (rw.type === 'bob') ry = rw.base + Math.sin(tAll * 1.6 + rw.ph) * rw.amp;
         if (rw.type === 'slide') rx = rw.x + Math.sin(tAll * 1.3 + rw.ph) * rw.amp;
@@ -6274,15 +6399,18 @@ Object.assign(MINI, {
         for (const k of rw.keys) {
           const s = k.s, on = live && P.onGround && P.ground === s;
           if (on && !k.pressed) {
-            k.pressed = true; keyClick(keySound, k.space ? 3 : k.wu);
-            if (!k.counted) { k.counted = true; M.touched++; M.score += 10; }
+            k.pressed = true; keyClick(st.snd, k.space ? 3 : k.wu);
+            if (!k.counted) {
+              // Punkte pro Taste: 10, mit jeder Serie von 5 Tasten ohne Sturz +2 (bis 40), Turbo doppelt
+              k.counted = true; M.streak++;
+              const pts = Math.min(40, 10 + Math.floor(M.streak / 5) * 2) * (M.boost > 0 ? 2 : 1);
+              keyPoints(pts, new V3(rx + k.kx, ry + 1.4, rw.z));
+            }
             if (k.boost) { M.boost = 2.5; toast('Turbo!'); beep('coin'); }
             if (rw.type === 'fall' && rw.t < 0) rw.t = 0.45;
-            if (rw.gate && M.worldNow < rw.gate) { M.worldNow = rw.gate; MINI.keys.applyWorld(rw.gate); toast('Welt ' + (rw.gate + 1) + ': ' + KEY_WORLDS[rw.gate % KEY_WORLDS.length].name); beep('check'); M.score += 200; earn(10); }
-            if (rw.type === 'normal' || rw.type === 'boost') M.safe.set(rx + k.kx, ry, rw.z);
-          } else if (!on && k.pressed) { k.pressed = false; keyClick(keySound, k.wu, true); }
-          // Druck nur sichtbar: die Lauffläche bleibt gleich hoch, sonst bleibt man an der Nachbartaste hängen
-          k.dip += ((k.pressed ? 0.18 : 0) - k.dip) * Math.min(1, dt * 30);
+            if (rw.gate && M.worldNow < rw.gate) { M.worldNow = rw.gate; MINI.keys.applyWorld(rw.gate); toast('Welt ' + (rw.gate + 1) + ': ' + KEY_WORLDS[rw.gate % KEY_WORLDS.length].name); beep('check'); keyPoints(250, new V3(rx, ry + 2, rw.z)); earn(10); }
+          } else if (!on && k.pressed) { k.pressed = false; keyClick(st.snd, k.wu, true); }
+          k.dip += ((k.pressed ? 0.16 : 0) - k.dip) * Math.min(1, dt * 30);
           k.kg.position.y = -k.h / 2 - k.dip;
           const oy = s.mesh.position.y, ox = s.mesh.position.x;
           s.mesh.position.set(rx + k.kx, ry - k.h / 2, rw.z); updateBox(s);
@@ -6290,32 +6418,69 @@ Object.assign(MINI, {
         }
       }
       if (live) {
-        const d = Math.max(0, -P.pos.z); if (d > M.dist) { M.score += Math.floor(d) - Math.floor(M.dist); M.dist = d; }
-        if (P.pos.y < Math.max(M.safe.y - 14, -18)) {
-          if (isGod()) { P.pos.set(M.safe.x, M.safe.y + 0.5, M.safe.z); P.vel.set(0, 0, 0); return; }
-          M.lives--; oof(); hurtFlash();
-          if (M.lives <= 0) {
-            const best = Math.max(M.best, M.score); store.set('klotzwelt-tasten-best', best); runMul = 1;
-            return mgEnd(true, M.score > M.best ? 'Neuer Rekord!' : 'Lauf vorbei!', [['Punkte', M.score], ['Strecke', Math.floor(M.dist) + ' m'], ['Tasten', M.touched], ['Welt', (M.worldNow + 1) + ': ' + KEY_WORLDS[M.worldNow % KEY_WORLDS.length].name], ['Rekord', best]], Math.floor(M.score / 60));
-          }
-          toast('Noch ' + M.lives + ' Leben');
-          P.pos.set(M.safe.x, M.safe.y + 0.5, M.safe.z); P.vel.set(0, 0, 0); M.boost = 0;
+        const d = Math.max(0, LOBBY.z0 - P.pos.z); if (d > M.dist) M.dist = d;
+        if (M.dist > st.best) { st.best = M.dist; }
+        // runtergefallen: nicht verloren, einfach zurück zum Start (Punkte bleiben)
+        if (P.pos.y < -16) {
+          if (M.dist > 30) toast('Zurück zum Start! ' + Math.floor(M.dist) + ' m geschafft'); else toast('Zurück zum Start!');
+          beep('whoosh'); M.streak = 0; M.boost = 0; keySave();
+          MINI.keys.newCourse(); P.pos.set(0, 0.5, 12); P.vel.set(0, 0, 0); P.facing = Math.PI; cam.yaw = 0;
         }
       }
     },
-    stats: () => pill('Punkte', mg.score) + pill('Strecke', Math.floor(mg.dist) + ' m') + pill('Tempo', 'x' + runMul.toFixed(1)) + pill('Leben', '<span style="color:#e2453c">' + '&#9679;'.repeat(Math.max(0, mg.lives)) + '</span>') + pill('Welt', esc(KEY_WORLDS[mg.worldNow % KEY_WORLDS.length].name))
+    stats: () => { const st = keyState(); return pill('Punkte', st.bal.toLocaleString('de-DE')) + pill('Tempo', 'x' + runMul.toFixed(2)) + pill('Strecke', Math.floor(mg.dist) + ' m') + pill('Rekord', Math.floor(st.best) + ' m') + (mg.streak >= 5 ? pill('Serie', mg.streak) : ''); }
   }
 });
-// Klang-Auswahl am Anfang und mit K (oder dem Knopf „Klang“) im Spiel
-function openKeyPick() {
-  $('kpList').innerHTML = KEY_SOUNDS.map(([id, name]) => `<button type="button" class="kpBtn" data-snd="${id}" aria-pressed="${id === keySound}">${name}</button>`).join('');
-  $('keyPick').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock();
+// ---------- Tasten-Shop ----------
+let kshopTab = 'sets';
+function openKeyShop(tab) {
+  if (tab) kshopTab = tab;
+  renderKeyShop(); $('kshop').hidden = false; $('kshopShade').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock();
 }
-function setKeySound(id, play = true) { keySound = id; store.set('klotzwelt-tastenklang', id); document.querySelectorAll('#kpList .kpBtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.snd === id))); if (play) { keyAudioSession(true); keyClick(id); setTimeout(() => keyClick(id, 1, true), 150); setTimeout(() => keyClick(id), 280); setTimeout(() => keyClick(id, 3), 430); } }
-$('kpList').onclick = e => { const b = e.target.closest('.kpBtn'); if (b) setKeySound(b.dataset.snd); };
-$('kpGo').onclick = () => { $('keyPick').hidden = true; keyAudioSession(true); audio(); if (mg && mg.key === 'keys' && !mg.started) { mg.started = true; toast('Los!'); beep('check'); } };
-addEventListener('keydown', e => { if (e.code === 'KeyK' && mode === 'keys' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) $('keySndBtn').click(); });
-$('keySndBtn').onclick = () => { const i = KEY_SOUNDS.findIndex(k => k[0] === keySound), n = KEY_SOUNDS[(i + 1) % KEY_SOUNDS.length]; setKeySound(n[0]); feed('Klang: ' + n[1].replace('­', '')); };
+function closeKeyShop() { $('kshop').hidden = true; $('kshopShade').hidden = true; }
+const hexCss = c => '#' + c.toString(16).padStart(6, '0');
+function renderKeyShop() {
+  const st = keyState();
+  $('ksBal').textContent = st.bal.toLocaleString('de-DE');
+  $('ksSpeed').textContent = 'x' + keySpeed().toFixed(2);
+  document.querySelectorAll('#kshop .ksTab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === kshopTab)));
+  const btn = (owned, active, price, id, kind) => active ? `<button class="btn ksBtn on" type="button" disabled>Ausgewählt</button>`
+    : owned ? `<button class="btn ksBtn" type="button" data-use="${kind}|${id}">Auswählen</button>`
+    : `<button class="btn primary ksBtn" type="button" data-buy="${kind}|${id}"${st.bal < price ? ' disabled' : ''}><i class="kp"></i>${price.toLocaleString('de-DE')}</button>`;
+  if (kshopTab === 'sets') {
+    $('ksGrid').innerHTML = KEY_SETS.map(S => {
+      const owned = st.own.set.includes(S.id), active = st.set === S.id;
+      const kc = (col, txt, label, w = 1) => `<span class="kc" style="--c:${hexCss(col)};--t:${txt};flex:${w}">${label}</span>`;
+      const prev = `<div class="kbPrev" style="--case:${hexCss(S.case)}"><div>${kc(S.mod[0][0], S.mod[0][1], 'ESC', 1.4)}${['Q', 'W', 'E', 'R'].map((l, i) => kc(i === 2 ? S.alpha[1][0] : S.alpha[0][0], i === 2 ? S.alpha[1][1] : S.alpha[0][1], l)).join('')}</div><div>${kc(S.mod[1][0], S.mod[1][1], 'TAB', 1.2)}${['A', 'S', 'D'].map((l, i) => kc(i ? S.alpha[0][0] : S.alpha[1][0], i ? S.alpha[0][1] : S.alpha[1][1], l)).join('')}${kc(S.accent[0], S.accent[1], 'ENTER', 1.6)}</div></div>`;
+      return `<div class="ksCard${active ? ' sel' : ''}">${prev}<b>${S.name}</b>${btn(owned, active, S.price, S.id, 'set')}</div>`;
+    }).join('');
+  } else {
+    $('ksGrid').innerHTML = KEY_SHOP_SOUNDS.map(([id, name, sub, price]) => {
+      const owned = st.own.snd.includes(id), active = st.snd === id;
+      return `<div class="ksCard${active ? ' sel' : ''}"><button class="ksPlay" type="button" data-play="${id}" aria-label="${name} anhören"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></button><b>${name}</b><span class="ksSub">${sub}</span>${btn(owned, active, price, id, 'snd')}</div>`;
+    }).join('');
+  }
+}
+function keyPreviewSound(id) { keyAudioSession(true); keyClick(id); setTimeout(() => keyClick(id), 170); setTimeout(() => keyClick(id, 1, true), 300); setTimeout(() => keyClick(id), 420); setTimeout(() => keyClick(id, 3), 640); }
+$('kshop').addEventListener('click', e => {
+  const st = keyState(), t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab) { kshopTab = t.dataset.tab; renderKeyShop(); return; }
+  if (t.dataset.play) { keyPreviewSound(t.dataset.play); const w = t.querySelector('.wave'); if (w) { w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); } return; }
+  if (t.dataset.buy) {
+    const [kind, id] = t.dataset.buy.split('|'), price = kind === 'set' ? KEY_SETS.find(x => x.id === id).price : KEY_SHOP_SOUNDS.find(x => x[0] === id)[3];
+    if (st.bal < price) return;
+    st.bal -= price; st.own[kind].push(id); st[kind] = id; keySave(); beep('buy');
+    if (kind === 'snd') keyPreviewSound(id); else if (mg && mg.key === 'keys') MINI.keys.recolor();
+    renderKeyShop(); return;
+  }
+  if (t.dataset.use) { const [kind, id] = t.dataset.use.split('|'); st[kind] = id; keySave(); beep('equip'); if (kind === 'snd') keyPreviewSound(id); else if (mg && mg.key === 'keys') MINI.keys.recolor(); renderKeyShop(); return; }
+  if (t.id === 'ksClose') closeKeyShop();
+});
+$('kshopShade').onclick = closeKeyShop;
+// neue Keycap-Farben gleich auf der Strecke zeigen: Strecke ab hier neu aufbauen
+MINI.keys.recolor = () => { const M = mg; if (!M) return; const z = P.pos.z; if (z > LOBBY.z0) { MINI.keys.newCourse(); } };
+addEventListener('keydown', e => { if (e.code === 'KeyK' && mode === 'keys' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { if ($('kshop').hidden) openKeyShop(); else closeKeyShop(); } if (e.code === 'Escape' && !$('kshop').hidden) closeKeyShop(); });
+$('keySndBtn').onclick = () => openKeyShop();
 // Fußball-Muster: 12 schwarze Fünfecke (wie ein echter Ball) auf weißem Grund, mit feinen Nähten
 function ballTex() {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -6922,7 +7087,7 @@ function showBest() { const b = store.get('klotzwelt-bestzeit', null); $('best')
 function showMenu() {
   { const bn = document.getElementById('mgBanner'); if (bn) bn.style.opacity = 0; }
   if (['skate', 'fight', 'blaster', 'tag'].includes(lastGame) || isRace(lastGame)) { avatar.rotation.z = 0; rebuildAvatar(); }
-  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; keyAudioSession(false); $('keySndBtn').hidden = true; $('keyPick').hidden = true; $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
+  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; keyAudioSession(false); $('keySndBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
   mode = 'menu';
   document.body.className = 'menu';
   $('home').hidden = false; $('hud').hidden = true; $('win').hidden = true;
@@ -6980,7 +7145,7 @@ function enterPlayNow(m) {
   if (isBanned(m, profile.name) || !ageOk(m)) { renderGames(); return; }
   if ($('gameInfo')) { $('gameInfo').hidden = true; $('infoShade').hidden = true; }
   showGoal(m);
-  $('keySndBtn').hidden = m !== 'keys'; $('keyPick').hidden = true;
+  $('keySndBtn').hidden = m !== 'keys'; closeKeyShop();
   { const g = isRace(m) ? 'race' : m; if (GAMES[g]) store.set('klotzwelt-zuletzt', [g, ...hubRecent().filter(x => x !== g)].slice(0, 8)); }
   mode = m; lastGame = m;
   document.body.className = m;
@@ -7663,7 +7828,7 @@ function previewShot(setup, pos, look) {
 }
 function setPreview(id, url) { const img = $(id); if (url) { img.src = url; img.hidden = false; } }
 // Vorschaubilder werden gespeichert und nur neu berechnet, wenn sich PREV_VER ändert (schnellerer Start nach Updates)
-const PREV_VER = 'v7';
+const PREV_VER = 'v8';
 function cachedShot(key, make) {
   const k = 'kw-vorschau-' + PREV_VER + '-' + key; let url = null;
   try { url = localStorage.getItem(k); } catch (e) {}
