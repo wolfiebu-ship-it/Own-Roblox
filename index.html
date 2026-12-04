@@ -2496,7 +2496,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-04.2';
+const BUILD = '2026-12-04.3';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6005,39 +6005,78 @@ function keyNoise(ac) {
 }
 // iPhone: auch mit Stummschalter Ton abspielen, solange man Tasten-Rausch spielt
 function keyAudioSession(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch (e) {} }
-// Ein Tastenanschlag: heller Klick (der Anschlag), ein Plastik-Körper und das Aufsetzen.
-// Bewusst im Bereich 300 bis 5000 Hz, damit man es auch über kleine Handy-Lautsprecher gut hört.
+// Tastenklänge: wie echte Keycaps berechnet (angeschlagenes Plastik mit mehreren Eigentönen),
+// einmal vorberechnet, dann nur noch abgespielt. Dazu ein leichter Hall wie in einer großen Halle.
+const KEY_SND = {
+  //            Eigentöne [Hz, Stärke, Abklingzeit s]                              Aufsetzen [Hz, Stärke, Zeit]   Klick
+  thock:      { modes: [[430, 1, 0.02], [1010, 0.6, 0.011], [1900, 0.34, 0.007], [3200, 0.16, 0.004]], thud: [170, 0.55, 0.022], click: 0.3 },
+  creamy:     { modes: [[360, 1, 0.026], [800, 0.55, 0.015], [1550, 0.28, 0.009], [2600, 0.1, 0.005]], thud: [135, 0.65, 0.03], click: 0.14, soft: true },
+  clicky:     { modes: [[2900, 0.7, 0.004], [4600, 0.55, 0.003], [6300, 0.3, 0.002], [900, 0.35, 0.008]], thud: [230, 0.35, 0.012], click: 1, double: 0.014 },
+  linear:     { modes: [[640, 1, 0.013], [1420, 0.5, 0.008], [2650, 0.25, 0.005]], thud: [205, 0.4, 0.014], click: 0.16 },
+  typewriter: { modes: [[1250, 0.65, 0.011], [2450, 0.45, 0.008], [3900, 0.2, 0.004]], thud: [115, 0.75, 0.035], click: 1, bell: [2620, 0.11, 0.26] },
+  pop:        { chirp: true, modes: [[1800, 0.3, 0.004]], thud: [260, 0.3, 0.01], click: 0.2 }
+};
+function synthKey(kind, sr, opt) {
+  const P = KEY_SND[kind] || KEY_SND.thock, len = Math.floor(sr * (P.bell ? 0.34 : 0.16)), out = new Float32Array(len);
+  const f = opt.f, a = opt.amp, big = opt.big, up = opt.up, rnd = opt.rnd;
+  // ein Anschlag: Klick (kurzes Rauschen) + Eigentöne + dumpfes Aufsetzen
+  const hit = (t0, gain, fmul) => {
+    const s0 = Math.floor(t0 * sr);
+    const cl = (up ? 0.6 : P.click) * gain; let prev = 0;
+    for (let i = 0; i < Math.floor(sr * 0.004); i++) { const n = rnd() * 2 - 1, hp = n - prev; prev = n; if (s0 + i < len) out[s0 + i] += hp * cl * Math.exp(-i / (sr * 0.0007)); }
+    for (const [hz, amp, tau] of P.modes) {
+      const fr = hz * f * fmul * (up ? 1.25 : 1), ph = rnd() * 6.28, T = tau * (up ? 0.5 : 1) * (big ? 1.4 : 1);
+      for (let i = 0; i < Math.floor(sr * T * 6) && s0 + i < len; i++) { const t = i / sr; out[s0 + i] += Math.sin(6.283 * fr * t + ph) * amp * gain * (up ? 0.45 : 1) * Math.exp(-t / T) * (1 - Math.exp(-t / 0.0004)); }
+    }
+    if (!up) { const [hz, amp, tau] = P.thud, fr = hz * f * fmul * (big ? 0.8 : 1);
+      for (let i = 0; i < Math.floor(sr * tau * 6) && s0 + i < len; i++) { const t = i / sr, fq = fr * (1 + 0.5 * Math.exp(-t / 0.006)); out[s0 + i] += Math.sin(6.283 * fq * t) * amp * gain * Math.exp(-t / tau) * (1 - Math.exp(-t / 0.001)); } }
+  };
+  if (P.chirp && !up) { // Bubble: kleiner Plopp mit steigender Tonhöhe
+    let ph = 0; for (let i = 0; i < Math.floor(sr * 0.06); i++) { const t = i / sr, fr = (520 + 9000 * t) * f; ph += 6.283 * fr / sr; out[i] += Math.sin(ph) * 0.9 * Math.exp(-t / 0.018) * (1 - Math.exp(-t / 0.001)); }
+  }
+  hit(0, 1, 1);
+  if (P.double && !up) hit(P.double, 0.85, 1.06);           // Klicky: zweiter Klick beim Durchdrücken
+  if (P.soft && !up) hit(0.006, 0.35, 0.92);                 // Creamy: weiches Nachsetzen
+  if (big && !up) { hit(0.028, 0.32, 1.12); hit(0.041, 0.18, 0.95); } // Leertaste: Stabilisatoren klappern
+  if (P.bell && !up) { const [hz, amp, tau] = P.bell, s0 = Math.floor(0.012 * sr); for (let i = 0; i + s0 < len; i++) { const t = i / sr; out[s0 + i] += (Math.sin(6.283 * hz * t) + 0.4 * Math.sin(6.283 * hz * 2.76 * t)) * amp * Math.exp(-t / tau); } }
+  // auf eine einheitliche Lautstärke bringen
+  let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(out[i]));
+  const g = pk > 0 ? a / pk : 0; for (let i = 0; i < len; i++) out[i] *= g;
+  // weich ausblenden, damit es am Ende nicht knackt
+  const fo = Math.floor(sr * 0.01); for (let i = 0; i < fo; i++) out[len - 1 - i] *= i / fo;
+  return out;
+}
+function keyBufs(ac, kind) {
+  ac._kb = ac._kb || {}; if (ac._kb[kind]) return ac._kb[kind];
+  let seed = 11 + kind.length * 97; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mk = o => { const d = synthKey(kind, ac.sampleRate, Object.assign({ rnd }, o)), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); return b; };
+  const r = { n: [], up: [], big: [] };
+  for (let i = 0; i < 5; i++) { r.n.push(mk({ f: 0.95 + rnd() * 0.1, amp: 0.9 })); r.up.push(mk({ f: 0.95 + rnd() * 0.1, amp: 0.4, up: true })); }
+  for (let i = 0; i < 3; i++) r.big.push(mk({ f: 0.93 + rnd() * 0.08, amp: 0.95, big: true }));
+  return (ac._kb[kind] = r);
+}
+// eigener Kanal: trockener Klang plus etwas Hall wie in einer großen Halle
+function keyBus(ac) {
+  if (ac._keyBus) return ac._keyBus;
+  const bus = ac.createGain(), wet = ac.createGain(), cv = ac.createConvolver(), L = Math.floor(ac.sampleRate * 0.6), ir = ac.createBuffer(2, L, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = i < ac.sampleRate * 0.012 ? 0 : (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.13)); }
+  cv.buffer = ir; wet.gain.value = 0.22;
+  bus.connect(masterOut()); bus.connect(cv).connect(wet).connect(masterOut());
+  return (ac._keyBus = bus);
+}
 function keyClick(kind, size = 1, up = false, vol = 1) {
   if (!soundOn) return;
   try {
-    const ac = audio(), t = ac.currentTime + 0.004;
-    if (!ac._keyBus) { // eigener Kanal mit Kompressor: kräftig, aber ohne Übersteuern
-      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.08;
-      const g = ac.createGain(); g.gain.value = 1.6; comp.connect(g).connect(masterOut()); ac._keyBus = comp;
-    }
-    const out = ac.createGain(); out.gain.value = (up ? 0.45 : 1) * vol; out.connect(ac._keyBus);
-    const v = 1 + (Math.random() - 0.5) * 0.1, big = size >= 3, p = (big ? 0.78 : 1) * v;
-    const nz = (start, dur, type, freq, q, gain) => {
-      const s = ac.createBufferSource(); s.buffer = keyNoise(ac); s.playbackRate.value = 0.92 + Math.random() * 0.16;
-      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(gain, start + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      s.connect(f).connect(g).connect(out); s.start(start, Math.random() * 0.2); s.stop(start + dur + 0.02);
-    };
-    const tone = (start, dur, f0, f1, gain, type = 'triangle') => {
-      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, start); o.frequency.exponentialRampToValueAtTime(f1, start + dur);
-      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(gain, start + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      o.connect(g).connect(out); o.start(start); o.stop(start + dur + 0.02);
-    };
-    if (up) { nz(t, 0.03, 'bandpass', 2600 * p, 1.2, 0.8); tone(t, 0.03, 900 * p, 700 * p, 0.18); if (kind === 'clicky') nz(t, 0.01, 'highpass', 4800, 1, 0.8); return; }
-    if (kind === 'thock') { nz(t, 0.012, 'bandpass', 3000 * p, 1.6, 0.55); nz(t, 0.055, 'bandpass', 1100 * p, 0.8, 0.9); tone(t, 0.08, 340 * p, 190 * p, 0.55); }
-    else if (kind === 'creamy') { nz(t, 0.08, 'lowpass', 1500 * p, 0.8, 0.85); tone(t, 0.1, 280 * p, 165 * p, 0.6); tone(t + 0.003, 0.06, 560 * p, 420 * p, 0.18, 'sine'); }
-    else if (kind === 'clicky') { nz(t, 0.009, 'highpass', 3600 * p, 1, 0.95); nz(t + 0.017, 0.012, 'bandpass', 4300 * p, 3, 0.85); nz(t + 0.019, 0.04, 'bandpass', 1700 * p, 1, 0.4); tone(t + 0.019, 0.05, 420 * p, 300 * p, 0.22); }
-    else if (kind === 'linear') { nz(t, 0.045, 'bandpass', 2000 * p, 0.7, 0.85); tone(t, 0.05, 440 * p, 320 * p, 0.3); }
-    else if (kind === 'typewriter') { nz(t, 0.016, 'highpass', 2500 * p, 1, 0.95); tone(t, 0.09, 230 * p, 140 * p, 0.45); nz(t + 0.01, 0.05, 'bandpass', 1300 * p, 1, 0.4); tone(t + 0.014, 0.26, 2400 * v, 2380 * v, 0.09, 'sine'); }
-    else { tone(t, 0.06, 620 * p, 1350 * p, 0.6, 'sine'); nz(t, 0.025, 'bandpass', 2600 * p, 1.4, 0.35); }
-    if (big) { nz(t + 0.032, 0.035, 'bandpass', 2100 * p, 2, 0.45); tone(t + 0.03, 0.05, 260, 200, 0.25); } // die Leertaste klappert nach
+    const ac = audio(), B = keyBufs(ac, kind), list = up ? B.up : size >= 3 ? B.big : B.n;
+    const src = ac.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)]; src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    const g = ac.createGain(); g.gain.value = 1.1 * vol; src.connect(g).connect(keyBus(ac)); src.start();
   } catch (e) {}
 }
+// iPhone/iPad: Ton erst bei der ersten Berührung freischalten (sonst bleibt alles stumm)
+function unlockAudio() {
+  try { const a = audio(); if (a._unlocked && a.state === 'running') return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); a._unlocked = true; } catch (e) {}
+}
+for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlockAudio, { capture: true, passive: true });
 // Welten mit eigenen Keycap-Farben wie bei Custom-Tastaturen (Buchstaben, Sondertasten, Akzent)
 const KEY_WORLDS = [
   { name: 'Büro-Tastatur', sky: 0xbfe3f7, case: 0x3a4152, alpha: [[0xf2efe6, '#3a3f4a'], [0x9fe3c9, '#1d4a3a']], mod: [[0x8f96a3, '#ffffff'], [0x3b7de0, '#ffffff']], accent: [0xff8a2b, '#ffffff'] },
@@ -6047,7 +6086,7 @@ const KEY_WORLDS = [
   { name: 'Lava-Tastatur', sky: 0x3a1612, case: 0x120c0b, alpha: [[0x2e2a2a, '#ffb347'], [0x3d2a26, '#ff8a3d']], mod: [[0xff5a1f, '#1a0d08'], [0xc23a1a, '#ffd9a8']], accent: [0xffd23f, '#1a0d08'], night: true },
   { name: 'Weltraum', sky: 0x080b1c, case: 0x1b1f38, alpha: [[0xf4f4f8, '#1d2a44'], [0xd8d6f0, '#3b2f7a']], mod: [[0x6a4fd6, '#ffffff'], [0x2a2f5c, '#ffd23f']], accent: [0xffc83d, '#1d2a44'], night: true }
 ];
-const KEY_WORLD_LEN = 220, KU = 1.5; // Meter pro Welt, Breite einer Taste
+const KEY_WORLD_LEN = 260, KU = 3; // Meter pro Welt, Breite einer Taste (riesig)
 const KEY_ROWS = ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM', '1234567890'];
 const MOD_LABELS = ['ESC', 'TAB', 'SHIFT', 'STRG', 'ALT', 'ENTF', 'POS1', 'ENDE', 'F1', 'F2', 'F5', 'F12'];
 // Beschriftung: ein weißes Bild pro Zeichen, die Farbe kommt vom Material (spart Grafikspeicher)
@@ -6065,6 +6104,32 @@ function keyLetterMat(label, text) {
 }
 function keyPlaneGeo(w, h) { const k = w.toFixed(2) + '|' + h.toFixed(2); keyPlaneGeo.c = keyPlaneGeo.c || new Map(); if (!keyPlaneGeo.c.has(k)) keyPlaneGeo.c.set(k, new THREE.PlaneGeometry(w, h)); return keyPlaneGeo.c.get(k); }
 // riesige Tastaturen als Landschaft neben und unter der Strecke (nur zum Anschauen, nicht begehbar)
+// Die Halle: Boden aus einer riesigen Tastatur, Wände voller Tasten, Decke mit Lichtleisten.
+// Wird in Stücken von 48 m mitgebaut und hinter dir wieder abgebaut.
+const HALL_X = 30, HALL_FLOOR = -22, HALL_TOP = 46, HALL_LEN = 48;
+function hallCapGeo() { return hallCapGeo.g || (hallCapGeo.g = roundedBox(3.4, 1.4, 3.4, 0.35, 3)); }
+function keyHall(M, z0) {
+  const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], g = new THREE.Group(); g.userData.keep = true;
+  const zc = z0 - HALL_LEN / 2, u = 4, mm = new THREE.Matrix4(), rot = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const cols = [W.alpha[0][0], W.alpha[1][0], W.mod[0][0], W.accent[0]], fr = [0.5, 0.25, 0.17, 0.08];
+  const pick = () => { let x = Math.random(); for (let i = 0; i < fr.length; i++) { if ((x -= fr[i]) < 0) return i; } return 0; };
+  const inst = cols.map(c => { const m = new THREE.InstancedMesh(hallCapGeo(), tc(c), 700); m.count = 0; g.add(m); return m; });
+  const put = (x, y, z, axis) => { const m = inst[pick()]; if (axis) { q.setFromAxisAngle(new V3(0, 0, 1), axis * Math.PI / 2); rot.makeRotationFromQuaternion(q); rot.setPosition(x, y, z); m.setMatrixAt(m.count++, rot); } else { mm.makeTranslation(x, y, z); m.setMatrixAt(m.count++, mm); } };
+  // Boden: riesige Tastatur
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2 + 4, 2, HALL_LEN), tc(W.case)); floor.position.set(0, HALL_FLOOR - 1.6, zc); g.add(floor);
+  for (let x = -HALL_X + u / 2; x < HALL_X; x += u) for (let z = 0; z < HALL_LEN; z += u) put(x, HALL_FLOOR, z0 - z - u / 2, 0);
+  // Wände links und rechts: Tasten zeigen nach innen
+  for (const side of [-1, 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(2, HALL_TOP - HALL_FLOOR + 4, HALL_LEN), tc(W.case)); wall.position.set(side * (HALL_X + 1.6), (HALL_TOP + HALL_FLOOR) / 2, zc); g.add(wall);
+    for (let y = HALL_FLOOR + u; y < HALL_TOP - 2; y += u) for (let z = 0; z < HALL_LEN; z += u) put(side * HALL_X, y, z0 - z - u / 2, side);
+  }
+  // Decke mit Lichtleisten
+  const ceil = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2 + 4, 2, HALL_LEN), tc(new THREE.Color(W.case).multiplyScalar(0.8).getHex())); ceil.position.set(0, HALL_TOP + 1, zc); g.add(ceil);
+  const lightMat = hallCapGeo.l || (hallCapGeo.l = new THREE.MeshBasicMaterial({ color: 0xfff4dc }));
+  for (let z = 6; z < HALL_LEN; z += 12) for (const x of [-14, 0, 14]) { const l = new THREE.Mesh(hallCapGeo.lg || (hallCapGeo.lg = new THREE.BoxGeometry(9, 0.4, 1.6)), lightMat); l.position.set(x, HALL_TOP - 0.2, z0 - z); g.add(l); }
+  for (const m of inst) m.instanceMatrix.needsUpdate = true;
+  world.add(g); M.halls.push({ g, z: z0 });
+}
 function keyDeco(M, z) {
   const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], side = Math.random() < 0.5 ? -1 : 1, g = new THREE.Group(); g.userData.keep = true;
   const cols = 13, rows = 5, u = 2.2, plate = new THREE.Mesh(roundedBox(cols * u + 1.4, 1.4, rows * u + 1.4, 0.4), tc(W.case));
@@ -6075,7 +6140,7 @@ function keyDeco(M, z) {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { sd = (sd * 9301 + 49297) % 233280; const q = sd / 233280; const pick = q < 0.55 ? W.alpha[0][0] : q < 0.8 ? W.alpha[1][0] : W.mod[0][0]; if (pick !== pal) continue; mm.makeTranslation((c - (cols - 1) / 2) * u + (r % 2) * 0.5, 1, (r - (rows - 1) / 2) * u); caps.setMatrixAt(n++, mm); }
     caps.count = n; g.add(caps);
   }
-  g.position.set(side * (22 + Math.random() * 12), M.genY - 8 - Math.random() * 7, z); g.rotation.y = side * (0.25 + Math.random() * 0.35) + (Math.random() < 0.5 ? Math.PI : 0); g.rotation.x = (Math.random() - 0.5) * 0.25;
+  g.position.set(side * (17 + Math.random() * 7), Math.max(HALL_FLOOR + 4, M.genY - 6 - Math.random() * 8), z); g.rotation.y = side * (0.25 + Math.random() * 0.35) + (Math.random() < 0.5 ? Math.PI : 0); g.rotation.x = (Math.random() - 0.5) * 0.25;
   world.add(g); M.decos.push({ g, z });
 }
 // eine Tastatur-Reihe: dunkles Gehäuse, darauf farbige Keycaps nebeneinander (jede einzeln drückbar)
@@ -6084,15 +6149,15 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
   const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], total = keys.reduce((s, k) => s + k[0], 0), d = KU * depth;
   const row = { keys: [], z, base: top, x: cx, type, t: -1, ph: Math.random() * 6, amp: 0, w: total * KU, d, world: M.genWorld };
   const g = new THREE.Group(); g.userData.keep = true;
-  const caseH = 0.7, cw = total * KU + 0.3, cd = d + 0.3;
-  const cs = new THREE.Mesh(roundedBox(cw, caseH, cd, 0.18), tc(type === 'fall' ? 0x5a2a1a : W.case)); cs.position.y = -0.55 - caseH / 2; cs.castShadow = true; g.add(cs);
+  const caseH = 1.1, cw = total * KU + 0.6, cd = d + 0.6;
+  const cs = new THREE.Mesh(roundedBox(cw, caseH, cd, 0.3), tc(type === 'fall' ? 0x5a2a1a : W.case)); cs.position.y = -1 + 0.3 - caseH / 2; cs.castShadow = true; g.add(cs);
   const ol = new THREE.Mesh(roundedBox(cw, caseH, cd, 0.18), outlineMat); ol.scale.set((cw + 0.08) / cw, (caseH + 0.08) / caseH, (cd + 0.08) / cd); cs.add(ol);
   let x0 = -total * KU / 2;
   for (const [wu, label, kind] of keys) {
-    const w = KU * wu - 0.12, h = 0.55, dd = d - 0.12, kx = x0 + KU * wu / 2; x0 += KU * wu;
+    const w = KU * wu - 0.2, h = 1, dd = d - 0.2, kx = x0 + KU * wu / 2; x0 += KU * wu;
     const [col, text] = type === 'fall' ? [0xff8a2b, '#3a1a0a'] : type === 'boost' && label === '>>' ? [0x3fdc7a, '#0d2a14'] : kind === 'x' ? W.accent : kind === 'm' ? W.mod[Math.random() < 0.7 ? 0 : 1] : (() => { const q = Math.random(); return q < 0.1 ? W.accent : q < 0.24 ? W.mod[1] : q < 0.32 ? W.mod[0] : W.alpha[q < 0.75 ? 0 : 1]; })();
     const kg = new THREE.Group();
-    const cap = new THREE.Mesh(roundedBox(w, h, dd, 0.14), tc(col)); cap.castShadow = true; kg.add(cap);
+    const cap = new THREE.Mesh(roundedBox(w, h, dd, 0.24), tc(col)); cap.castShadow = true; kg.add(cap);
     if (label) { const lw = Math.min(w, dd) * 0.62, pl = new THREE.Mesh(keyPlaneGeo(depth > wu ? lw : Math.min(w * 0.82, lw * Math.max(1, label.length * 0.42)), lw), keyLetterMat(label, text)); pl.rotation.x = -Math.PI / 2; if (depth > wu) pl.rotation.z = Math.PI / 2; pl.position.y = h / 2 + 0.01; kg.add(pl); }
     kg.position.set(kx, -h / 2, 0); g.add(kg);
     const s = { mesh: new THREE.Object3D(), kind: 'solid', w, h, d: dd, box: new THREE.Box3() };
@@ -6105,18 +6170,18 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
 const alphaKeys = (n, row = KEY_ROWS[Math.floor(Math.random() * 3)]) => { const o = Math.floor(Math.random() * row.length); return Array.from({ length: n }, (_, i) => [1, row[(o + i) % row.length], 'a']); };
 Object.assign(MINI, {
   keys: {
-    name: 'Tasten-Rausch', prev: [[8, 6.5, 8], [0, 0, -9]], color: '#dfe9ff', solo: true,
+    name: 'Tasten-Rausch', prev: [[14, 9, 14], [0, 0, -14]], color: '#dfe9ff', solo: true,
     desc: 'Lauf und spring über riesige Tastaturen mit bunten Keycaps! Jede Taste klickt unter deinen Füßen, mit Klängen zum Auswählen. Du wirst immer schneller, sammelst Punkte für jeden Meter und jede Taste und kommst alle 220 Meter in eine neue Welt.',
     hint: () => isTouch ? 'Joystick laufen · Sprung-Knopf springen · nicht runterfallen!' : 'WASD laufen · Leertaste springen · K: Klang wechseln',
     build() {
-      clearWorld(); setAtmosphere('day'); addClouds(6);
-      const M = { rows: [], coins: [], decos: [], decoZ: 0, genZ: 2, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, score: 0, touched: 0, lives: 3, started: false, safe: new V3(0, 0, KU), worldNow: 0, boost: 0, best: store.get('klotzwelt-tasten-best', 0) };
+      clearWorld(); setAtmosphere('day');
+      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 30, decoZ: 0, genZ: 2, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, score: 0, touched: 0, lives: 3, started: false, safe: new V3(0, 0, KU), worldNow: 0, boost: 0, best: store.get('klotzwelt-tasten-best', 0) };
       mg = M;
       // Start: drei volle Tastatur-Reihen und eine Leertasten-Reihe
       keyRow(M, 0, 0, KU, [[1.5, 'TAB', 'm'], ...alphaKeys(5, 'QWERTZUIOP'), [1.5, 'ENTF', 'm']]);
       keyRow(M, 0, 0, 0, [[1.75, 'CAPS', 'm'], ...alphaKeys(5, 'ASDFGHJKL'), [1.25, 'ENTER', 'x']]);
       keyRow(M, 0, 0, -KU, [[1.25, 'STRG', 'm'], [1, 'ALT', 'm'], [4, 'START', 'x'], [1, 'ALT', 'm'], [1.25, 'STRG', 'm']]);
-      M.genZ = -KU * 1.5 - 0.1;
+      M.genZ = -KU * 1.5 - 0.2;
       MINI.keys.applyWorld(0);
       for (let i = 0; i < 14; i++) MINI.keys.segment();
       setSpawn(0, 0, KU);
@@ -6124,8 +6189,10 @@ Object.assign(MINI, {
     },
     applyWorld(i) {
       const W = KEY_WORLDS[i % KEY_WORLDS.length];
-      scene.background.set(W.sky); scene.fog.color.set(W.sky); scene.fog.near = 45; scene.fog.far = 150;
-      hemi.intensity = W.night ? 0.62 : 0.75; sun.intensity = W.night ? 0.55 : 0.85; flash.intensity = 0; glowL.intensity = 0;
+      // in der Halle: Hintergrund und Nebel in der Farbe der Wände, damit die Ferne darin verschwindet
+      const bg = new THREE.Color(W.case).lerp(new THREE.Color(W.sky), W.night ? 0.25 : 0.45);
+      scene.background.copy(bg); scene.fog.color.copy(bg); scene.fog.near = 40; scene.fog.far = 135;
+      hemi.intensity = W.night ? 0.7 : 0.8; sun.intensity = W.night ? 0.5 : 0.7; flash.intensity = 0; glowL.intensity = 0;
     },
     // ein Stück Strecke anhängen; je weiter, desto größer die Lücken und desto mehr Fallen
     segment() {
@@ -6136,46 +6203,47 @@ Object.assign(MINI, {
         for (let j = 0; j < 2; j++) { const rw = keyRow(M, M.genX, M.genY, M.genZ - KU / 2, j ? [[2, 'SHIFT', 'm'], [3, 'ENTER', 'x'], [2, 'SHIFT', 'm']] : alphaKeys(7)); if (j) rw.gate = M.genWorld; M.genZ -= KU; }
         M.genZ -= 0.2; return;
       }
-      const gap = () => 0.5 + dd * 1.6 + r() * (0.5 + dd * 0.5); // Lücke von Kante zu Kante
+      const gap = () => 0.9 + dd * 1.8 + r() * (0.6 + dd * 0.6); // Lücke von Kante zu Kante
       const types = ['rows', 'rows', 'rows', 'stairs', 'space', 'mods', 'narrow'];
       if (dd > 0.06) types.push('fall', 'bob');
       if (dd > 0.2) types.push('slide', 'fall', 'zigzag');
       if (dd > 0.35) types.push('bob', 'slide', 'boost', 'narrow');
       const t = M.segN < 2 ? 'rows' : types[Math.floor(r() * types.length)];
       M.segN++;
-      const clampX = () => { M.genX = Math.max(-5, Math.min(5, M.genX)); };
+      const clampX = () => { M.genX = Math.max(-9, Math.min(9, M.genX)); };
       const put = (keys, type = 'normal', depth = 1, g = gap()) => { M.genZ -= g; const rw = keyRow(M, M.genX, M.genY, M.genZ - KU * depth / 2, keys, type, depth); M.genZ -= KU * depth; return rw; };
       const coin = () => M.coins.push(mgCoin(M.genX, M.genY + 1.4, M.genZ + KU / 2));
       if (t === 'rows') {
         const n = 3 + Math.floor(r() * 3);
-        for (let i = 0; i < n; i++) { M.genX += (r() - 0.5) * 2.2; clampX(); if (r() < 0.3) M.genY += r() < 0.5 ? -0.5 : 0.6; put(alphaKeys(Math.max(2, 5 - Math.floor(dd * 3) - Math.floor(r() * 2)))); if (r() < 0.3) coin(); }
+        for (let i = 0; i < n; i++) { M.genX += (r() - 0.5) * 4.4; clampX(); if (r() < 0.3) M.genY += r() < 0.5 ? -0.8 : 0.9; put(alphaKeys(Math.max(2, 6 - Math.floor(dd * 3) - Math.floor(r() * 2)))); if (r() < 0.3) coin(); }
       } else if (t === 'stairs') {
-        for (let i = 0; i < 5; i++) { M.genY += 0.7 + dd * 0.2; put(Array.from({ length: 3 }, (_, j) => [1, KEY_ROWS[3][(i * 3 + j) % 10], 'a']), 'normal', 1, 0.2 + dd * 0.5); }
+        for (let i = 0; i < 5; i++) { M.genY += 0.9 + dd * 0.25; put(Array.from({ length: 4 }, (_, j) => [1, KEY_ROWS[3][(i * 4 + j) % 10], 'a']), 'normal', 1, 0.35 + dd * 0.6); }
         coin();
       } else if (t === 'space') {
         put([[1.25, 'STRG', 'm'], [1, 'ALT', 'm'], [5, 'SPACE', 'm'], [1, 'ALT', 'm'], [1.25, 'STRG', 'm']]);
         if (r() < 0.5) coin();
       } else if (t === 'mods') {
-        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 2.4; clampX(); const a = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], b = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)]; put([[1.5, a, 'm'], [1, KEY_ROWS[2][Math.floor(r() * 7)], 'a'], [1.5, b, 'm']]); }
+        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 4.4; clampX(); const a = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], b = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)]; put([[1.5, a, 'm'], [1, KEY_ROWS[2][Math.floor(r() * 7)], 'a'], [1.5, b, 'm']]); }
       } else if (t === 'narrow') {
         // einzelne Tasten: hier zählt genaues Springen
-        for (let i = 0; i < 4; i++) { M.genX += (r() - 0.5) * 2; clampX(); put(alphaKeys(1), 'normal', 1, gap() * 0.85); }
+        for (let i = 0; i < 4; i++) { M.genX += (r() - 0.5) * 3.5; clampX(); put(alphaKeys(1), 'normal', 1, gap() * 0.85); }
         coin();
       } else if (t === 'zigzag') {
-        for (let i = 0; i < 4; i++) { M.genX = (i % 2 ? 2.4 : -2.4) + (r() - 0.5); put(alphaKeys(2), 'normal', 1, gap() * 0.6); }
+        for (let i = 0; i < 4; i++) { M.genX = (i % 2 ? 5 : -5) + (r() - 0.5) * 2; put(alphaKeys(2), 'normal', 1, gap() * 0.6); }
         M.genX = 0;
       } else if (t === 'fall') {
-        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 1.6; clampX(); put(alphaKeys(3), 'fall', 1, gap() * 0.85); }
+        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 3.2; clampX(); put(alphaKeys(3), 'fall', 1, gap() * 0.85); }
       } else if (t === 'bob') {
-        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'bob', 1, gap() * 0.85); rw.ph = i * 1.2; rw.amp = 0.8 + dd * 0.6; }
+        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'bob', 1, gap() * 0.85); rw.ph = i * 1.2; rw.amp = 1.2 + dd * 0.8; }
       } else if (t === 'slide') {
-        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(2), 'slide', 1, gap() * 0.85); rw.ph = i * 1.7; rw.amp = 1.4 + dd * 1.2; }
+        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(2), 'slide', 1, gap() * 0.85); rw.ph = i * 1.7; rw.amp = 2.6 + dd * 2; }
       } else if (t === 'boost') {
         put([[1, KEY_ROWS[0][3], 'a'], [1.5, '>>', 'x'], [1, KEY_ROWS[0][4], 'a']], 'boost');
         for (let i = 0; i < 2; i++) put(alphaKeys(3), 'normal', 1, gap() + 0.8);
       }
-      M.genY = Math.max(-4, Math.min(30, M.genY));
-      if (M.genZ < M.decoZ - 30) { M.decoZ = M.genZ; keyDeco(M, M.genZ); }
+      M.genY = Math.max(-4, Math.min(18, M.genY));
+      if (M.genZ < M.decoZ - 26) { M.decoZ = M.genZ; keyDeco(M, M.genZ); }
+      while (M.hallZ > M.genZ - 60) { keyHall(M, M.hallZ); M.hallZ -= 48; }
     },
     removeRow(rw) { for (const k of rw.keys) { const i = solids.indexOf(k.s); if (i >= 0) solids.splice(i, 1); } world.remove(rw.g); },
     update(dt) {
@@ -6188,10 +6256,11 @@ Object.assign(MINI, {
       if (live) game.time += dt;
       M.boost = Math.max(0, M.boost - dt);
       runMul = 1 + Math.min(0.75, M.dist / 1500) + (M.boost > 0 ? 0.45 : 0);
-      while (M.genZ > P.pos.z - 80) MINI.keys.segment();
+      while (M.genZ > P.pos.z - 95) MINI.keys.segment();
       for (let i = M.rows.length - 1; i >= 0; i--) { const rw = M.rows[i]; if (rw.z > P.pos.z + 35) { MINI.keys.removeRow(rw); M.rows.splice(i, 1); } }
       for (let i = M.coins.length - 1; i >= 0; i--) { const c = M.coins[i]; if (c.z > P.pos.z + 35) { world.remove(c.m); M.coins.splice(i, 1); } }
       for (let i = M.decos.length - 1; i >= 0; i--) { const d = M.decos[i]; if (d.z > P.pos.z + 70) { world.remove(d.g); M.decos.splice(i, 1); } }
+      for (let i = M.halls.length - 1; i >= 0; i--) { const h = M.halls[i]; if (h.z - 48 > P.pos.z + 60) { world.remove(h.g); M.halls.splice(i, 1); } }
       mgCoins(M.coins, dt, live, 2);
       for (const c of M.coins) if (c.taken && !c.counted) { c.counted = true; M.score += 25; }
       for (const rw of M.rows) {
@@ -6212,16 +6281,17 @@ Object.assign(MINI, {
             if (rw.gate && M.worldNow < rw.gate) { M.worldNow = rw.gate; MINI.keys.applyWorld(rw.gate); toast('Welt ' + (rw.gate + 1) + ': ' + KEY_WORLDS[rw.gate % KEY_WORLDS.length].name); beep('check'); M.score += 200; earn(10); }
             if (rw.type === 'normal' || rw.type === 'boost') M.safe.set(rx + k.kx, ry, rw.z);
           } else if (!on && k.pressed) { k.pressed = false; keyClick(keySound, k.wu, true); }
-          k.dip += ((k.pressed ? 0.15 : 0) - k.dip) * Math.min(1, dt * 30);
+          // Druck nur sichtbar: die Lauffläche bleibt gleich hoch, sonst bleibt man an der Nachbartaste hängen
+          k.dip += ((k.pressed ? 0.18 : 0) - k.dip) * Math.min(1, dt * 30);
           k.kg.position.y = -k.h / 2 - k.dip;
           const oy = s.mesh.position.y, ox = s.mesh.position.x;
-          s.mesh.position.set(rx + k.kx, ry - k.h / 2 - k.dip, rw.z); updateBox(s);
+          s.mesh.position.set(rx + k.kx, ry - k.h / 2, rw.z); updateBox(s);
           if (on) { P.pos.y += s.mesh.position.y - oy; P.pos.x += s.mesh.position.x - ox; }
         }
       }
       if (live) {
         const d = Math.max(0, -P.pos.z); if (d > M.dist) { M.score += Math.floor(d) - Math.floor(M.dist); M.dist = d; }
-        if (P.pos.y < M.safe.y - 14) {
+        if (P.pos.y < Math.max(M.safe.y - 14, -18)) {
           if (isGod()) { P.pos.set(M.safe.x, M.safe.y + 0.5, M.safe.z); P.vel.set(0, 0, 0); return; }
           M.lives--; oof(); hurtFlash();
           if (M.lives <= 0) {
@@ -7593,7 +7663,7 @@ function previewShot(setup, pos, look) {
 }
 function setPreview(id, url) { const img = $(id); if (url) { img.src = url; img.hidden = false; } }
 // Vorschaubilder werden gespeichert und nur neu berechnet, wenn sich PREV_VER ändert (schnellerer Start nach Updates)
-const PREV_VER = 'v6';
+const PREV_VER = 'v7';
 function cachedShot(key, make) {
   const k = 'kw-vorschau-' + PREV_VER + '-' + key; let url = null;
   try { url = localStorage.getItem(k); } catch (e) {}
