@@ -515,7 +515,7 @@ html.introOn, html.introOn body { background: #111a2e; }
 
 /* Bann-Meldung: rot und gut sichtbar */
 #banNote, #banAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(400px, calc(100% - 28px)); box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
-#banNote { border-color: var(--bad); box-shadow: 5px 5px 0 var(--bad); animation: pPop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+#banNote { border-color: var(--bad); box-shadow: 5px 5px 0 var(--bad); animation: popC .35s cubic-bezier(.2, 1.4, .4, 1) both; }
 #banNote .bnHead { display: flex; align-items: center; justify-content: center; gap: 10px; }
 #banNote h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--bad); }
 .bnBang { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--bad); color: var(--paper); font-family: var(--display); font-size: 22px; border: 3px solid var(--ink); animation: pShake .5s .15s both; }
@@ -530,6 +530,19 @@ html.introOn, html.introOn body { background: #111a2e; }
 .acctBox h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; }
 .acctBox dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 14px; }
 .acctBox dt { color: var(--muted); } .acctBox dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+
+/* Tasten-Rausch: Klang-Auswahl */
+#keyPick { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: popC .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+/* Aufpoppen, ohne die Zentrierung zu verlieren */
+@keyframes popC { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%); } }
+#keyPick .kpBtn { hyphens: manual; }
+#keyPick h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
+#keyPick p { margin: 0; }
+#kpList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.kpBtn { border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); padding: 12px 8px; font-weight: 800; box-shadow: 0 4px 0 var(--ink); transition: transform .06s, box-shadow .06s; }
+.kpBtn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+.kpBtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#keyPick .btn.primary { padding: 12px; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -658,6 +671,7 @@ html.introOn, html.introOn body { background: #111a2e; }
   <div id="stats"></div>
   <div id="crosshair" hidden></div>
   <div id="topright">
+    <button class="btn" id="keySndBtn" type="button" hidden>Klang</button>
     <button class="btn" id="wshopBtn" type="button" hidden>Waffen-Shop (N)</button>
     <button class="btn" id="fsBtn2" type="button">Vollbild</button>
     <button class="btn" id="soundBtn" aria-pressed="true" hidden>Ton an</button>
@@ -684,6 +698,12 @@ html.introOn, html.introOn body { background: #111a2e; }
 <div id="hurt"></div>
 <div id="feed" aria-live="polite"></div>
 
+<div id="keyPick" class="panel" hidden role="dialog" aria-labelledby="kpTitle">
+  <h2 id="kpTitle">Wähle deinen Tasten-Klang</h2>
+  <p class="small">Tipp einen Klang an, um ihn zu hören. Im Spiel wechselst du ihn mit dem Knopf „Klang“ oder der Taste K.</p>
+  <div id="kpList"></div>
+  <button class="btn primary" id="kpGo" type="button">Los geht's!</button>
+</div>
 <div id="banNote" class="panel" hidden role="alertdialog" aria-labelledby="bnTitle">
   <div class="bnHead"><span class="bnBang">!!</span><h2 id="bnTitle">Du bist gebannt</h2><span class="bnBang">!!</span></div>
   <p id="bnText"></p>
@@ -1281,12 +1301,12 @@ function saveAdmin() { store.set('klotzwelt-admin', adminData); }
 const GAMES = { obby: 'Himmelsparcours', build: 'Baukasten', race: 'Klotz-Rennen', skate: 'Skatepark', fight: 'Box-Ring', blaster: 'Blaster-Arena', horror: 'Gruselvilla',
   lava: 'Lava-Flucht', colors: 'Farb-Stopp', rush: 'Münzrausch', tag: 'Fangen', fall: 'Fallende Felder', tower: 'Himmelsturm', maze: 'Labyrinth', sumo: 'Schubs-Arena', soccer: 'Klotz-Fußball',
   ochs: 'Ochs am Berg', potato: 'Heiße Kartoffel', targets: 'Zielschießen', stack: 'Stapel-Turm', treasure: 'Schatzsuche', trampo: 'Trampolin-Park', snow: 'Schneeballschlacht', sprint: 'Hürdenlauf', moon: 'Mond-Hüpfer', balloon: 'Ballon-Jagd',
-  zombie: 'Zombie-Flucht', chairs: 'Reise nach Jerusalem', pirate: 'Piraten-Kanonen', duel: 'Wildwest-Duell', dino: 'Dino-Flucht', pumpkin: 'Kürbis-Jagd' };
+  zombie: 'Zombie-Flucht', chairs: 'Reise nach Jerusalem', pirate: 'Piraten-Kanonen', duel: 'Wildwest-Duell', dino: 'Dino-Flucht', pumpkin: 'Kürbis-Jagd', keys: 'Tasten-Rausch' };
 // Mindestalter pro Spiel. Admins dürfen alles spielen.
 const GAME_AGE = { horror: 8, fight: 8, blaster: 10 };
 const isRace = m => m === 'race' || m === 'moto';
 function normBans(b) {
-  const out = Object.fromEntries('obby build race moto skate fight blaster horror lava colors rush tag fall tower maze sumo soccer ochs potato targets stack treasure trampo snow sprint moon balloon zombie chairs pirate duel dino pumpkin'.split(' ').map(k => [k, []]));
+  const out = Object.fromEntries('obby build race moto skate fight blaster horror lava colors rush tag fall tower maze sumo soccer ochs potato targets stack treasure trampo snow sprint moon balloon zombie chairs pirate duel dino pumpkin keys'.split(' ').map(k => [k, []]));
   if (Array.isArray(b)) out.obby = b.map(n => typeof n === 'string' ? { name: n, by: null, at: Date.now() } : n).filter(x => x && x.name);
   else if (b && typeof b === 'object') for (const k of Object.keys(out)) if (Array.isArray(b[k])) out[k] = b[k].filter(x => x && x.name);
   return out;
@@ -1874,7 +1894,7 @@ function clearWorld() {
   world = new THREE.Group(); scene.add(world);
   // Was aus der Welt entfernt wird (Schneebälle, Funken, Ballons ...), gibt seinen Grafikspeicher gleich wieder frei
   world.remove = function (...objs) { THREE.Group.prototype.remove.apply(this, objs); for (const o of objs) if (o && !o.userData.keep) disposeTree(o); return this; };
-  solids = []; coins = []; movers = []; pads = []; particles = [];
+  solids = []; coins = []; movers = []; pads = []; particles = []; runMul = 1;
   setAtmosphere('day'); race = null; horror = null; skate = null; fight = null; arena = null; stopDrone();
   spinners = []; fades = []; discs = []; bouncers = []; debris = []; dead = 0; bots = []; blocks = new Map();
   if (avatar) avatar.visible = true;
@@ -2179,6 +2199,7 @@ function buildAction(clientX, clientY, forceRemove) {
 
 // ---------- Spieler-Physik ----------
 const R = 0.4, H = 2.1, SPEED = 9, JUMP = 14, GRAV = 40;
+let runMul = 1; // Tempo-Faktor (Tasten-Rausch macht dich immer schneller)
 const P = { pos: new V3(), vel: new V3(), onGround: false, ground: null, facing: Math.PI, coyote: 0, jumpBuf: 0, walk: 0, spawn: new V3() };
 const pbox = new THREE.Box3();
 function playerBox() { pbox.min.set(P.pos.x - R, P.pos.y, P.pos.z - R); pbox.max.set(P.pos.x + R, P.pos.y + H, P.pos.z + R); return pbox; }
@@ -2475,7 +2496,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-02.1';
+const BUILD = '2026-12-04.1';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -5972,6 +5993,250 @@ Object.assign(MINI, {
     stats: () => pill('Kürbisse', mg.score) + pill('Bester Gegner', Math.max(0, ...mg.npcs.map(n => n.score))) + pill('Zeit', Math.max(0, Math.ceil(mg.time)) + ' s')
   }
 });
+// ======================================================================
+// Tasten-Rausch: endloser Parkour über riesige Tastaturen, mit echten Tastatur-Klängen
+// ======================================================================
+const KEY_SOUNDS = [['thock', 'Thock'], ['creamy', 'Schoko-Creamy'], ['clicky', 'Klicky'], ['linear', 'Linear'], ['typewriter', 'Schreib\u00admaschine'], ['pop', 'Bubble']];
+let keySound = store.get('klotzwelt-tastenklang', 'thock');
+if (!KEY_SOUNDS.some(k => k[0] === keySound)) keySound = 'thock';
+function keyNoise(ac) {
+  if (!keyNoise.b) { const b = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.3), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; keyNoise.b = b; }
+  return keyNoise.b;
+}
+// Ein Tastenanschlag aus gefiltertem Rauschen (der Anschlag) und kurzen Tönen (der Körper der Taste)
+function keyClick(kind, size = 1, up = false, vol = 1) {
+  if (!soundOn) return;
+  try {
+    const ac = audio(), t = ac.currentTime + 0.004, out = ac.createGain();
+    out.gain.value = (up ? 0.32 : 0.95) * vol * ({ typewriter: 0.72, creamy: 0.85, clicky: 1.15, linear: 1.1, pop: 1.1 }[kind] || 1); out.connect(masterOut());
+    const v = 1 + (Math.random() - 0.5) * 0.12, big = size >= 3, p = (big ? 0.7 : 1) * v;
+    const nz = (start, dur, type, freq, q, gain) => {
+      const s = ac.createBufferSource(); s.buffer = keyNoise(ac); s.playbackRate.value = 0.9 + Math.random() * 0.2;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(gain, start + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      s.connect(f).connect(g).connect(out); s.start(start, Math.random() * 0.2); s.stop(start + dur + 0.02);
+    };
+    const tone = (start, dur, f0, f1, gain, type = 'sine') => {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, start); o.frequency.exponentialRampToValueAtTime(f1, start + dur);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(gain, start + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(g).connect(out); o.start(start); o.stop(start + dur + 0.02);
+    };
+    if (up) { nz(t, 0.03, 'bandpass', 2200 * p, 1.1, 0.9); tone(t, 0.025, 520 * p, 420 * p, 0.25); if (kind === 'clicky') nz(t, 0.009, 'highpass', 5200, 1, 0.8); return; }
+    if (kind === 'thock') { nz(t, 0.06, 'lowpass', 900 * p, 1.1, 0.9); tone(t, 0.075, 190 * p, 100 * p, 0.6); nz(t, 0.012, 'bandpass', 2400 * p, 2, 0.16); }
+    else if (kind === 'creamy') { nz(t, 0.095, 'lowpass', 600 * p, 0.9, 0.85); tone(t, 0.11, 150 * p, 80 * p, 0.65); tone(t + 0.004, 0.05, 330 * p, 240 * p, 0.12, 'triangle'); }
+    else if (kind === 'clicky') { nz(t, 0.008, 'highpass', 4300 * p, 1, 0.6); nz(t + 0.017, 0.011, 'bandpass', 3600 * p, 3, 0.5); nz(t + 0.021, 0.04, 'lowpass', 1300 * p, 1, 0.35); tone(t + 0.021, 0.045, 260 * p, 175 * p, 0.2); }
+    else if (kind === 'linear') { nz(t, 0.045, 'bandpass', 1500 * p, 0.8, 0.65); tone(t, 0.055, 240 * p, 165 * p, 0.28); }
+    else if (kind === 'typewriter') { nz(t, 0.015, 'highpass', 3000 * p, 1, 0.75); tone(t, 0.1, 120 * p, 68 * p, 0.55); tone(t + 0.012, 0.24, 1900 * v, 1880 * v, 0.04, 'triangle'); }
+    else { tone(t, 0.06, 420 * p, 920 * p, 0.38); nz(t, 0.03, 'bandpass', 1800 * p, 1.5, 0.3); }
+    if (big) nz(t + 0.03, 0.03, 'bandpass', 1900 * p, 2, 0.22); // die Leertaste klappert nach
+  } catch (e) {}
+}
+const KEY_WORLDS = [
+  { name: 'Büro-Tastatur', sky: 0xbfe3f7, cap: 0xf2efe6, side: 0xcfc9bb, text: '#3a3f4a', special: 0xff8a2b, mod: 0x8f96a3, modText: '#ffffff' },
+  { name: 'Retro-Welt', sky: 0xffd9ad, cap: 0xf4e6c8, side: 0xd6bf95, text: '#5a3a1e', special: 0xe2552c, mod: 0xb5653a, modText: '#fff3dd' },
+  { name: 'Neon-Nacht', sky: 0x161c38, cap: 0x2d3352, side: 0x1c2138, text: '#6ff0ff', special: 0xff3bd2, mod: 0x46508a, modText: '#6ff0ff', night: true },
+  { name: 'Eis-Tastatur', sky: 0xd7f2ff, cap: 0xeefcff, side: 0xa9d6ea, text: '#2b6f9a', special: 0x3b7de0, mod: 0x8fc8e2, modText: '#ffffff' },
+  { name: 'Lava-Tastatur', sky: 0x3a1612, cap: 0x2e2a2a, side: 0x1a1717, text: '#ffb347', special: 0xff5a1f, mod: 0x553f39, modText: '#ffcf8a', night: true },
+  { name: 'Weltraum', sky: 0x080b1c, cap: 0xf4f4f8, side: 0xbfc2d0, text: '#1d2a44', special: 0xffc83d, mod: 0x7d84a3, modText: '#ffffff', night: true }
+];
+const KEY_WORLD_LEN = 220, KU = 1.5; // Meter pro Welt, Breite einer Taste
+const KEY_ROWS = ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM', '1234567890'];
+const MOD_LABELS = ['ESC', 'TAB', 'SHIFT', 'STRG', 'ALT', 'ENTER', 'ENTF', 'POS1', 'ENDE', 'F1', 'F2', 'F5', 'F12'];
+function keyLetterMat(label, world) {
+  const key = 'kl|' + label + '|' + world.text + '|' + world.cap;
+  keyLetterMat.c = keyLetterMat.c || new Map();
+  if (keyLetterMat.c.has(key)) return keyLetterMat.c.get(key);
+  const tex = canvasTex(key, 128, (g, n) => {
+    g.clearRect(0, 0, n, n); g.fillStyle = world.text; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const fs = label.length > 3 ? 30 : label.length > 1 ? 40 : 70; g.font = `900 ${fs}px 'Nunito', system-ui, sans-serif`;
+    g.fillText(label, n / 2, n / 2 + 3);
+  });
+  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  keyLetterMat.c.set(key, m); return m;
+}
+// eine Taste: Kappe mit heller Oberseite und Beschriftung, dazu eine feste Fläche zum Draufspringen
+function keyPlaneGeo(w, h) { const k = w.toFixed(2) + '|' + h.toFixed(2); keyPlaneGeo.c = keyPlaneGeo.c || new Map(); if (!keyPlaneGeo.c.has(k)) keyPlaneGeo.c.set(k, new THREE.PlaneGeometry(w, h)); return keyPlaneGeo.c.get(k); }
+// riesige Tastaturen als Landschaft neben und unter der Strecke (nur zum Anschauen, nicht begehbar)
+function keyDeco(M, z) {
+  const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], side = Math.random() < 0.5 ? -1 : 1, g = new THREE.Group(); g.userData.keep = true;
+  const cols = 13, rows = 5, u = 2.2, plate = new THREE.Mesh(roundedBox(cols * u + 1.4, 1.4, rows * u + 1.4, 0.4), tc(new THREE.Color(W.side).multiplyScalar(0.7).getHex()));
+  g.add(plate);
+  const caps = new THREE.InstancedMesh(roundedBox(u - 0.25, 0.9, u - 0.25, 0.2), tc(W.cap), cols * rows), mm = new THREE.Matrix4();
+  let n = 0; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (r === rows - 1 && (c < 3 || c > 9)) continue; mm.makeTranslation((c - (cols - 1) / 2) * u + (r % 2) * 0.5, 1, (r - (rows - 1) / 2) * u); caps.setMatrixAt(n++, mm); }
+  caps.count = n; g.add(caps);
+  const space = new THREE.Mesh(roundedBox(u * 7 - 0.25, 0.9, u - 0.25, 0.2), tc(W.mod)); space.position.set(0.5, 1, (rows - 1) / 2 * u); g.add(space);
+  g.position.set(side * (24 + Math.random() * 14), M.genY - 9 - Math.random() * 8, z); g.rotation.y = side * (0.25 + Math.random() * 0.35) + (Math.random() < 0.5 ? Math.PI : 0); g.rotation.x = (Math.random() - 0.5) * 0.25;
+  world.add(g); M.decos.push({ g, z });
+}
+function makeKeycap(M, x, top, z, wx, wz, label, type = 'normal') {
+  const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], w = KU * wx - 0.14, d = KU * wz - 0.14, h = 0.75;
+  const col = type === 'fall' || type === 'boost' ? W.special : type === 'mod' ? W.mod : W.cap;
+  const g = new THREE.Group(); g.userData.keep = true;
+  const body = new THREE.Mesh(roundedBox(w, h, d, 0.14), tc(type === 'normal' ? W.side : new THREE.Color(col).multiplyScalar(0.8).getHex()));
+  body.castShadow = true; g.add(body);
+  const capTop = new THREE.Mesh(roundedBox(w - 0.16, 0.14, d - 0.16, 0.06), tc(col)); capTop.position.y = h / 2 - 0.02; g.add(capTop);
+  const ol = new THREE.Mesh(roundedBox(w, h, d, 0.14), outlineMat); ol.scale.set((w + 0.06) / w, (h + 0.06) / h, (d + 0.06) / d); g.add(ol);
+  if (label) {
+    const lw = Math.min(w, d) * 0.62, pl = new THREE.Mesh(keyPlaneGeo(wz > wx ? lw : Math.min(w * 0.8, lw * Math.max(1, label.length * 0.45)), lw), keyLetterMat(label, type === 'mod' || type === 'fall' || type === 'boost' ? { text: W.modText, cap: col } : W));
+    pl.rotation.x = -Math.PI / 2; if (wz > wx) pl.rotation.z = Math.PI / 2; pl.position.y = h / 2 + 0.065; g.add(pl);
+  }
+  g.position.set(x, top - h / 2, z); world.add(g);
+  const s = { mesh: g, kind: 'solid', w, h, d, box: new THREE.Box3() };
+  updateBox(s); solids.push(s);
+  const k = { s, g, x, z, top, base: top, type, wx, wz, dip: 0, pressed: false, t: -1, ph: Math.random() * 6, world: M.genWorld };
+  M.keys.push(k); return k;
+}
+Object.assign(MINI, {
+  keys: {
+    name: 'Tasten-Rausch', prev: [[7, 6.5, 9], [0, 0.5, -9]], color: '#dfe9ff', solo: true,
+    desc: 'Lauf und spring über riesige Tastaturen! Jede Taste klickt unter deinen Füßen, mit Klängen zum Auswählen. Du wirst immer schneller, sammelst Punkte für jeden Meter und jede Taste und kommst alle 220 Meter in eine neue Welt.',
+    hint: () => isTouch ? 'Joystick laufen · Sprung-Knopf springen · nicht runterfallen!' : 'WASD laufen · Leertaste springen · K: Klang wechseln',
+    build() {
+      clearWorld(); setAtmosphere('day'); addClouds(6);
+      const M = { keys: [], coins: [], decos: [], decoZ: 0, genZ: 2, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, score: 0, touched: 0, lives: 3, started: false, safe: new V3(0, 0, 0), worldNow: 0, boost: 0, hurt: 0, best: store.get('klotzwelt-tasten-best', 0) };
+      mg = M;
+      // Startfeld: ein großer Block Tasten ohne Lücken
+      for (let i = -1; i <= 1; i++) for (let j = 0; j < 3; j++) makeKeycap(M, i * KU, 0, -j * KU + KU, 1, 1, KEY_ROWS[1][(i + 1) * 3 + j]);
+      const st = makeKeycap(M, 0, 0, -3.5 * KU + KU * 0.5, 3, 2, 'START', 'mod');
+      M.genZ = st.z - KU * 1 - 0.1; M.genY = 0;
+      MINI.keys.applyWorld(0, true);
+      for (let i = 0; i < 18; i++) MINI.keys.segment();
+      setSpawn(0, 0, KU);
+      return M;
+    },
+    applyWorld(i, now) {
+      const W = KEY_WORLDS[i % KEY_WORLDS.length];
+      scene.background.set(W.sky); scene.fog.color.set(W.sky); scene.fog.near = 45; scene.fog.far = 150;
+      hemi.intensity = W.night ? 0.62 : 0.75; sun.intensity = W.night ? 0.55 : 0.85; flash.intensity = 0; glowL.intensity = 0;
+    },
+    // ein Stück Strecke anhängen; je weiter, desto größer die Lücken und desto mehr Fallen
+    segment() {
+      const M = mg, dd = Math.min(1, (-M.genZ) / 1100), r = Math.random;
+      if (-M.genZ > (M.genWorld + 1) * KEY_WORLD_LEN) {
+        // Weltgrenze: eine breite ENTER-Insel als Rastplatz, danach die nächste Welt
+        M.genWorld++;
+        const z = M.genZ - KU, k = makeKeycap(M, M.genX, M.genY, z - KU * 0.5, 3, 3, 'ENTER', 'mod'); k.rest = true; k.worldGate = M.genWorld;
+        M.genZ = z - KU * 3.2; return;
+      }
+      const gap = () => 0.45 + dd * 1.7 + r() * (0.5 + dd * 0.5); // Lücke von Kante zu Kante
+      const types = ['row', 'row', 'stairs', 'space', 'zigzag', 'mods'];
+      if (dd > 0.08) types.push('fall', 'bob');
+      if (dd > 0.25) types.push('slide', 'fall');
+      if (dd > 0.4) types.push('bob', 'slide', 'boostRow');
+      const t = M.segN < 2 ? 'row' : types[Math.floor(r() * types.length)];
+      M.segN++;
+      const step = (wz, extra = 0) => { M.genZ -= gap() + KU * wz + extra; };
+      const keyAt = (wx, wz, label, type) => { const k = makeKeycap(M, M.genX, M.genY, M.genZ - KU * wz / 2, wx, wz, label, type); M.genZ -= KU * wz; return k; };
+      const clampX = () => { M.genX = Math.max(-5, Math.min(5, M.genX)); };
+      const row = KEY_ROWS[Math.floor(r() * 3)];
+      if (t === 'row') {
+        const n = 4 + Math.floor(r() * 3), off = Math.floor(r() * row.length);
+        for (let i = 0; i < n; i++) { M.genZ -= gap(); M.genX += (r() - 0.5) * 1.6; clampX(); if (r() < 0.3) M.genY += (r() < 0.5 ? -0.5 : 0.6); keyAt(1, 1, row[(off + i) % row.length]); if (r() < 0.25) M.coins.push(mgCoin(M.genX, M.genY + 1.3, M.genZ + KU / 2)); }
+      } else if (t === 'stairs') {
+        for (let i = 0; i < 6; i++) { M.genZ -= 0.25 + dd * 0.6; M.genY += 0.7 + dd * 0.25; keyAt(1, 1, KEY_ROWS[3][i]); }
+        M.coins.push(mgCoin(M.genX, M.genY + 1.3, M.genZ + KU / 2));
+      } else if (t === 'space') {
+        M.genZ -= gap(); const k = keyAt(1, 4.5 + r() * 2, 'SPACE'); k.space = true;
+        if (dd > 0.35 && r() < 0.6) { k.type = 'slide'; k.amp = 1.6 + dd; }
+        for (let c = 1; c < 3; c++) M.coins.push(mgCoin(M.genX, M.genY + 1.3, k.z + (c - 1.5) * KU * 1.5));
+      } else if (t === 'zigzag') {
+        for (let i = 0; i < 5; i++) { M.genZ -= gap() * 0.7; M.genX = (i % 2 ? 2.2 : -2.2) + (r() - 0.5); clampX(); keyAt(1, 1, row[i % row.length]); }
+        M.genX = 0;
+      } else if (t === 'mods') {
+        for (let i = 0; i < 3; i++) { M.genZ -= gap(); M.genX += (r() - 0.5) * 2; clampX(); const wx = r() < 0.5 ? 2 : 1.5; keyAt(wx, 1, MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], 'mod'); }
+      } else if (t === 'fall') {
+        for (let i = 0; i < 4; i++) { M.genZ -= gap() * 0.8; M.genX += (r() - 0.5) * 1.4; clampX(); keyAt(1, 1, row[i % row.length], 'fall'); }
+      } else if (t === 'bob') {
+        for (let i = 0; i < 4; i++) { M.genZ -= gap() * 0.85; const k = keyAt(1, 1, row[(i + 3) % row.length], 'bob'); k.ph = i * 1.1; k.amp = 0.8 + dd * 0.6; }
+      } else if (t === 'slide') {
+        for (let i = 0; i < 3; i++) { M.genZ -= gap() * 0.8; const k = keyAt(1, 1, row[(i + 5) % row.length], 'slide'); k.ph = i * 1.6; k.amp = 1.4 + dd * 1.2; }
+      } else if (t === 'boostRow') {
+        M.genZ -= gap(); keyAt(1.5, 1, '>>', 'boost');
+        for (let i = 0; i < 3; i++) { M.genZ -= gap() + 0.6; keyAt(1, 1, row[i]); }
+      }
+      // ab und zu eine sichere Taste mehr, die auch als Wiedereinstieg dient
+      if (r() < 0.35) { M.genZ -= gap() * 0.7; keyAt(1, 1, row[Math.floor(r() * row.length)]); }
+      M.genY = Math.max(-4, Math.min(30, M.genY));
+      if (M.genZ < M.decoZ - 34) { M.decoZ = M.genZ; keyDeco(M, M.genZ); }
+    },
+    removeKey(k) {
+      const i = solids.indexOf(k.s); if (i >= 0) solids.splice(i, 1);
+      world.remove(k.g);
+    },
+    update(dt) {
+      const M = mg, live = mode === 'keys';
+      // Klang auswählen, bevor es losgeht
+      if (live && !M.started) {
+        P.pos.set(0, 0, KU); P.vel.set(0, 0, 0);
+        if (!M.pickShown) { M.pickShown = true; if (window.__keyPicked) { M.started = true; toast('Los!'); } else { window.__keyPicked = true; openKeyPick(); } }
+        return;
+      }
+      if (live) game.time += dt;
+      M.boost = Math.max(0, M.boost - dt); M.hurt = Math.max(0, M.hurt - dt);
+      runMul = 1 + Math.min(0.75, M.dist / 1500) + (M.boost > 0 ? 0.45 : 0);
+      // Strecke weiterbauen und hinter dir aufräumen
+      while (M.genZ > P.pos.z - 110) MINI.keys.segment();
+      for (let i = M.keys.length - 1; i >= 0; i--) { const k = M.keys[i]; if (k.z > P.pos.z + 40) { MINI.keys.removeKey(k); M.keys.splice(i, 1); } }
+      for (let i = M.coins.length - 1; i >= 0; i--) { const c = M.coins[i]; if (c.z > P.pos.z + 40) { world.remove(c.m); M.coins.splice(i, 1); } }
+      for (let i = M.decos.length - 1; i >= 0; i--) { const d = M.decos[i]; if (d.z > P.pos.z + 70) { world.remove(d.g); M.decos.splice(i, 1); } }
+      mgCoins(M.coins, dt, live, 2);
+      for (const c of M.coins) if (c.taken && !c.counted) { c.counted = true; M.score += 25; }
+      // Tasten: drücken, wegbrechen, wippen, rutschen
+      for (const k of M.keys) {
+        const s = k.s, on = live && P.onGround && P.ground === s;
+        let x = k.x, top = k.base;
+        if (k.type === 'bob') top = k.base + Math.sin(tAll * 1.6 + k.ph) * k.amp;
+        if (k.type === 'slide') x = k.x + Math.sin(tAll * 1.3 + k.ph) * k.amp;
+        if (on && !k.pressed) {
+          k.pressed = true; keyClick(keySound, k.space ? 3 : k.wx);
+          if (!k.counted) { k.counted = true; M.touched++; M.score += 10; }
+          if (k.type === 'boost') { M.boost = 2.5; toast('Turbo!'); beep('coin'); }
+          if (k.type === 'fall' && k.t < 0) k.t = 0.42;
+          if (k.worldGate && M.worldNow < k.worldGate) { M.worldNow = k.worldGate; MINI.keys.applyWorld(k.worldGate); toast('Welt ' + (k.worldGate + 1) + ': ' + KEY_WORLDS[k.worldGate % KEY_WORLDS.length].name); beep('check'); M.score += 200; earn(10); }
+          if (k.type !== 'fall' && k.type !== 'bob' && k.type !== 'slide') M.safe.set(k.x, k.base, k.z);
+        } else if (!on && k.pressed) { k.pressed = false; keyClick(keySound, k.wx, true); }
+        k.dip += ((k.pressed ? 0.16 : 0) - k.dip) * Math.min(1, dt * 30);
+        if (k.t >= 0 && !s.off) {
+          k.t -= dt; k.g.position.x = x + Math.sin(tAll * 70) * 0.06;
+          if (k.t <= 0) { s.off = true; k.vy = 0; if (k.pressed) { k.pressed = false; } }
+        }
+        if (s.off) { k.vy -= 30 * dt; k.g.position.y += k.vy * dt; continue; }
+        const oy = s.mesh.position.y, ox = s.mesh.position.x;
+        s.mesh.position.set(k.t >= 0 ? s.mesh.position.x : x, top - k.dip - s.h / 2, k.z);
+        updateBox(s);
+        if (on) { P.pos.y += s.mesh.position.y - oy; if (k.t < 0) P.pos.x += s.mesh.position.x - ox; }
+      }
+      // Strecke, Punkte, Welt
+      if (live) {
+        const d = Math.max(0, -P.pos.z); if (d > M.dist) { M.score += Math.floor(d) - Math.floor(M.dist); M.dist = d; }
+        // runtergefallen: ein Leben weg, zurück auf die letzte sichere Taste
+        if (P.pos.y < M.safe.y - 14 && !isGod()) {
+          M.lives--; oof(); hurtFlash();
+          if (M.lives <= 0) {
+            const best = Math.max(M.best, M.score); store.set('klotzwelt-tasten-best', best);
+            runMul = 1;
+            return mgEnd(true, M.score > M.best ? 'Neuer Rekord!' : 'Lauf vorbei!', [['Punkte', M.score], ['Strecke', Math.floor(M.dist) + ' m'], ['Tasten', M.touched], ['Welt', (M.worldNow + 1) + ': ' + KEY_WORLDS[M.worldNow % KEY_WORLDS.length].name], ['Rekord', best]], Math.floor(M.score / 60));
+          }
+          toast('Noch ' + M.lives + (M.lives === 1 ? ' Leben' : ' Leben'));
+          P.pos.set(M.safe.x, M.safe.y + 0.5, M.safe.z); P.vel.set(0, 0, 0); M.boost = 0;
+        }
+        if (isGod() && P.pos.y < M.safe.y - 14) { P.pos.set(M.safe.x, M.safe.y + 0.5, M.safe.z); P.vel.set(0, 0, 0); }
+      }
+    },
+    stats: () => pill('Punkte', mg.score) + pill('Strecke', Math.floor(mg.dist) + ' m') + pill('Tempo', 'x' + runMul.toFixed(1)) + pill('Leben', '<span style="color:#e2453c">' + '&#9679;'.repeat(Math.max(0, mg.lives)) + '</span>') + pill('Welt', esc(KEY_WORLDS[mg.worldNow % KEY_WORLDS.length].name))
+  }
+});
+// Klang-Auswahl am Anfang und mit K (oder dem Knopf „Klang“) im Spiel
+function openKeyPick() {
+  const box = $('keyPick');
+  $('kpList').innerHTML = KEY_SOUNDS.map(([id, name]) => `<button type="button" class="kpBtn" data-snd="${id}" aria-pressed="${id === keySound}">${name}</button>`).join('');
+  box.hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock();
+}
+function setKeySound(id, play = true) { keySound = id; store.set('klotzwelt-tastenklang', id); document.querySelectorAll('#kpList .kpBtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.snd === id))); if (play) { keyClick(id); setTimeout(() => keyClick(id, 1, true), 140); setTimeout(() => keyClick(id), 260); } }
+$('kpList').onclick = e => { const b = e.target.closest('.kpBtn'); if (b) setKeySound(b.dataset.snd); };
+$('kpGo').onclick = () => { $('keyPick').hidden = true; if (mg && mg.key === 'keys' && !mg.started) { mg.started = true; toast('Los!'); beep('check'); } };
+addEventListener('keydown', e => { if (e.code === 'KeyK' && mode === 'keys' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) $('keySndBtn').click(); });
+$('keySndBtn').onclick = () => { const i = KEY_SOUNDS.findIndex(k => k[0] === keySound), n = KEY_SOUNDS[(i + 1) % KEY_SOUNDS.length]; setKeySound(n[0]); feed('Klang: ' + n[1]); };
 // Fußball-Muster: 12 schwarze Fünfecke (wie ein echter Ball) auf weißem Grund, mit feinen Nähten
 function ballTex() {
   const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -6578,7 +6843,7 @@ function showBest() { const b = store.get('klotzwelt-bestzeit', null); $('best')
 function showMenu() {
   { const bn = document.getElementById('mgBanner'); if (bn) bn.style.opacity = 0; }
   if (['skate', 'fight', 'blaster', 'tag'].includes(lastGame) || isRace(lastGame)) { avatar.rotation.z = 0; rebuildAvatar(); }
-  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
+  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; $('keySndBtn').hidden = true; $('keyPick').hidden = true; $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
   mode = 'menu';
   document.body.className = 'menu';
   $('home').hidden = false; $('hud').hidden = true; $('win').hidden = true;
@@ -6615,6 +6880,7 @@ function enterPlay(m) {
   wipe(GAMES[m] || (isRace(m) ? 'Rennen' : ''), () => { hidePause(); paused = false; enterPlayNow(m); });
 }
 const GOALS = {
+  keys: 'Lauf über die Tasten, werde immer schneller und erreiche neue Welten!',
   lava: 'Spring nach oben, bevor die Lava dich erwischt!', colors: 'Stell dich schnell auf die angesagte Farbe!', rush: 'Sammle in 90 Sekunden die meisten Münzen!', tag: 'Fang die Blauen oder lauf vor den Roten weg!',
   fall: 'Bleib in Bewegung und sei der Letzte oben!', tower: 'Kletter in 3 Minuten bis zum goldenen Ziel!', maze: 'Finde den goldenen Ausgang!', sumo: 'Schubs alle anderen von der Plattform!', soccer: 'Schieß mehr Tore als das Klotz-Team!',
   ochs: 'Lauf bei Grün, bleib bei Rot stehen!', potato: 'Gib die Bombe weiter, bevor sie knallt!', targets: 'Triff in 60 Sekunden so viele Scheiben wie möglich!', stack: 'Stapel den Turm so hoch du kannst!',
@@ -6635,6 +6901,7 @@ function enterPlayNow(m) {
   if (isBanned(m, profile.name) || !ageOk(m)) { renderGames(); return; }
   if ($('gameInfo')) { $('gameInfo').hidden = true; $('infoShade').hidden = true; }
   showGoal(m);
+  $('keySndBtn').hidden = m !== 'keys'; $('keyPick').hidden = true;
   { const g = isRace(m) ? 'race' : m; if (GAMES[g]) store.set('klotzwelt-zuletzt', [g, ...hubRecent().filter(x => x !== g)].slice(0, 8)); }
   mode = m; lastGame = m;
   document.body.className = m;
@@ -6753,9 +7020,9 @@ for (const k of Object.keys(MINI)) $('play_' + k).onclick = () => enterPlay(k);
 // ---------- Spiele-Übersicht (Hub) ----------
 const HUB_ORIG = { obby: 'Obby', build: 'Build', race: 'Race', skate: 'Skate', fight: 'Fight', blaster: 'Blaster', horror: 'Horror' };
 const HUB_ROWS = [
-  ['Beliebt', 'die meistgespielten', ['obby', 'skate', 'race', 'tag', 'lava', 'soccer', 'blaster', 'zombie', 'horror']],
+  ['Beliebt', 'die meistgespielten', ['keys', 'obby', 'skate', 'race', 'tag', 'lava', 'soccer', 'blaster', 'zombie', 'horror']],
   ['Mit Freunden', 'zusammen am lustigsten', ['chairs', 'potato', 'zombie', 'snow', 'sumo', 'tag', 'balloon', 'pirate', 'rush', 'soccer']],
-  ['Springen und Klettern', 'hoch hinaus', ['obby', 'tower', 'lava', 'trampo', 'moon', 'fall', 'sprint', 'dino']],
+  ['Springen und Klettern', 'hoch hinaus', ['keys', 'obby', 'tower', 'lava', 'trampo', 'moon', 'fall', 'sprint', 'dino']],
   ['Action', 'schnell und wild', ['blaster', 'fight', 'dino', 'pirate', 'targets', 'duel', 'snow', 'sumo']],
   ['Knobeln und Geschick', 'mit Köpfchen', ['maze', 'stack', 'treasure', 'colors', 'ochs', 'pumpkin', 'rush']],
   ['Bauen und Fahren', 'deine Welt', ['build', 'race', 'skate']]
@@ -6781,7 +7048,8 @@ function renderHub() {
   if (!heroList.length) {
     const all = Object.keys(GAMES).filter(k => hubImg(k)), day = Math.floor(Date.now() / 864e5);
     let sd = day; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    heroList = all.map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
+    heroList = all.map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]).filter(k => k !== 'keys').slice(0, 4);
+    if (all.includes('keys')) heroList.unshift('keys'); // das neue Spiel steht immer vorne
   }
   $('hubHero').innerHTML = heroList.map((k, i) => `<div class="hSlide${i === heroI ? ' on' : ''}" data-g="${k}"><img src="${hubImg(k)}" alt=""><div class="hShade"></div><span class="hTag">Empfohlen</span><div class="hText"><div><h3>${esc(GAMES[k])}</h3><p>${esc(goalText(k))}</p></div><button class="btn primary" type="button" data-play="${k}">Spielen</button></div></div>`).join('');
   $('hubDots').innerHTML = heroList.map((k, i) => `<button type="button" aria-label="${esc(GAMES[k])}" aria-current="${i === heroI}" data-i="${i}"></button>`).join('');
@@ -6939,7 +7207,7 @@ function updatePlayer(dt) {
   let mx = fx * f + rx * r, mz = fz * f + rz * r;
   const ml = Math.hypot(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; }
-  const flying = isAdmin() && powers.fly, spd = flying ? 16 : SPEED;
+  const flying = isAdmin() && powers.fly, spd = flying ? 16 : SPEED * runMul;
   const accel = P.onGround || flying ? 18 : 7;
   P.vel.x += (mx * spd - P.vel.x) * Math.min(1, accel * dt);
   P.vel.z += (mz * spd - P.vel.z) * Math.min(1, accel * dt);
@@ -7316,7 +7584,7 @@ function previewShot(setup, pos, look) {
 }
 function setPreview(id, url) { const img = $(id); if (url) { img.src = url; img.hidden = false; } }
 // Vorschaubilder werden gespeichert und nur neu berechnet, wenn sich PREV_VER ändert (schnellerer Start nach Updates)
-const PREV_VER = 'v4';
+const PREV_VER = 'v5';
 function cachedShot(key, make) {
   const k = 'kw-vorschau-' + PREV_VER + '-' + key; let url = null;
   try { url = localStorage.getItem(k); } catch (e) {}
