@@ -2526,7 +2526,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.5';
+const BUILD = '2026-12-05.6';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6026,7 +6026,7 @@ Object.assign(MINI, {
 // ======================================================================
 // Tasten-Rausch: endloser Parkour über riesige Tastaturen, mit echten Tastatur-Klängen
 // ======================================================================
-const KEY_SOUNDS = [['thock', 'Schoko-Thock'], ['creamy', 'Extra-Creamy'], ['clicky', 'Klicky'], ['linear', 'Linear'], ['typewriter', 'Schreib­maschine'], ['pop', 'Bubble']];
+const KEY_SOUNDS = [['thock', 'Schoko'], ['creamy', 'Creamy'], ['clicky', 'Klicky'], ['linear', 'Linear'], ['typewriter', 'Schreib­maschine'], ['pop', 'Bubble']];
 let keySound = store.get('klotzwelt-tastenklang', 'thock');
 if (!KEY_SOUNDS.some(k => k[0] === keySound)) keySound = 'thock';
 function keyNoise(ac) {
@@ -6035,16 +6035,17 @@ function keyNoise(ac) {
 }
 // iPhone: auch mit Stummschalter Ton abspielen, solange man Tasten-Rausch spielt
 function keyAudioSession(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch (e) {} }
-// Tastenklänge: wie echte Tastaturen aus kurzem, gefiltertem Geräusch gebaut (ohne Tonhöhe, also kein „Xylophon“).
-// Jede Schicht = Rauschen durch einen Resonanzfilter mit schnellem Abklingen. Einmal vorberechnet, dann nur abgespielt.
-// Schicht: [Start s, Frequenz Hz, Güte Q, Abklingzeit s, Stärke]
+// Tastenklänge, nachgebaut nach einer Aufnahme einer Schoko-Tastatur:
+// ein heller, sehr kurzer „Tock“ (Schwerpunkt um 2 kHz, nach ~2 ms fast verklungen), dann zwei winzige
+// Nachklacker, wenn die Taste unten aufschlägt und nachwippt. Fast kein Bass (sonst klingt es wie ein Schuss).
+// f: Mitte Hz, q: Schärfe, tau: Abklingen ms, after: Nachklacker [ms, Stärke], low: etwas Tiefe [Hz, Stärke]
 const KEY_SND = {
-  thock:      { tick: 0.1, layers: [[0, 560, 2.2, 0.016, 1], [0, 210, 1.3, 0.03, 0.95], [0.004, 1050, 2.4, 0.007, 0.3], [0.012, 470, 2.6, 0.011, 0.32]] },
-  creamy:     { tick: 0.06, layers: [[0, 430, 2, 0.022, 1], [0, 150, 1.1, 0.036, 1], [0.007, 780, 2, 0.01, 0.28], [0.016, 380, 2.4, 0.014, 0.3]] },
-  clicky:     { tick: 0.9, layers: [[0, 3600, 4, 0.003, 1], [0.015, 4300, 5, 0.003, 0.95], [0.015, 1250, 2, 0.008, 0.5], [0.015, 300, 1.4, 0.01, 0.4]] },
-  linear:     { tick: 0.3, layers: [[0, 1150, 2.2, 0.01, 1], [0, 320, 1.3, 0.012, 0.55]] },
-  typewriter: { tick: 1, layers: [[0, 1900, 3, 0.01, 0.9], [0, 140, 1, 0.034, 1], [0.012, 2600, 6, 0.04, 0.25]] },
-  pop:        { tick: 0.2, layers: [[0, 700, 6, 0.014, 0.9], [0.004, 1100, 7, 0.016, 0.8], [0.009, 1600, 8, 0.014, 0.6]] }
+  thock:      { f: 2000, q: 3.6, tau: 2.0, after: [[8.8, 0.16], [18, 0.1]], low: [1100, 0.18] },
+  creamy:     { f: 1600, q: 3.2, tau: 2.2, after: [[9.5, 0.14], [19, 0.08]], low: [800, 0.25] },
+  clicky:     { f: 2900, q: 3.0, tau: 1.3, after: [[6, 0.55], [16, 0.12]], low: [1500, 0.12] },
+  linear:     { f: 2300, q: 3.4, tau: 1.6, after: [[9, 0.1]], low: [1200, 0.14] },
+  typewriter: { f: 2500, q: 2.2, tau: 3.0, after: [[12, 0.45], [30, 0.22]], low: [600, 0.35] },
+  pop:        { f: 1800, q: 5.5, tau: 2.6, after: [[10, 0.12]], low: [950, 0.15] }
 };
 // Biquad-Bandpass (wie in jedem Tonstudio), damit Rauschen nach Plastik klingt statt nach Zischen
 function bandpass(x, sr, f, q) {
@@ -6055,43 +6056,41 @@ function bandpass(x, sr, f, q) {
   return y;
 }
 function synthKey(kind, sr, opt) {
-  const P = KEY_SND[kind] || KEY_SND.thock, len = Math.floor(sr * 0.14), out = new Float32Array(len);
-  const f = opt.f, rnd = opt.rnd, up = opt.up, big = opt.big;
-  const burst = (t0, freq, q, tau, amp) => {
-    const n = Math.min(len - Math.floor(t0 * sr), Math.floor(sr * tau * 7)); if (n <= 0) return;
-    const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = (rnd() * 2 - 1) * Math.exp(-i / (sr * tau * 0.6));
-    const y = bandpass(x, sr, freq, q), s0 = Math.floor(t0 * sr);
-    let pk = 0; for (const v of y) pk = Math.max(pk, Math.abs(v)); const g = pk ? amp / pk : 0;
-    for (let i = 0; i < n; i++) out[s0 + i] += y[i] * g * Math.exp(-i / (sr * tau)) * Math.min(1, i / (sr * 0.0004));
+  const P = KEY_SND[kind] || KEY_SND.thock, len = Math.floor(sr * 0.05), out = new Float32Array(len), rnd = opt.rnd;
+  const fm = opt.f * (opt.big ? 0.82 : 1) * (opt.up ? 1.15 : 1), tm = opt.big ? 1.4 : opt.up ? 0.8 : 1;
+  const burst = (t0, f, q, tau, a) => {
+    const s0 = Math.floor(t0 * sr), n = Math.min(len - s0, Math.floor(sr * tau * 8)); if (n <= 0) return;
+    const ex = new Float32Array(n); for (let i = 0; i < n; i++) ex[i] = (rnd() * 2 - 1) * Math.exp(-i / (sr * tau * 0.5));
+    const y = bandpass(ex, sr, f, q); let pk = 0; for (const v of y) pk = Math.max(pk, Math.abs(v));
+    for (let i = 0; i < n; i++) out[s0 + i] += y[i] / (pk || 1) * a * Math.exp(-i / (sr * tau)) * Math.min(1, i / (sr * 0.00015));
   };
-  const tick = (t0, amp) => { const s0 = Math.floor(t0 * sr); let prev = 0; for (let i = 0; i < sr * 0.003 && s0 + i < len; i++) { const n = rnd() * 2 - 1; out[s0 + i] += (n - prev) * 0.5 * amp * Math.exp(-i / (sr * 0.0006)); prev = n; } };
-  if (up) { tick(0, 0.5); burst(0, 2300 * f, 3, 0.004, 0.5); burst(0, 900 * f, 2, 0.004, 0.25); }
-  else {
-    const fm = f * (big ? 0.75 : 1), tm = big ? 1.4 : 1;
-    tick(0, P.tick);
-    for (const [t0, fr, q, tau, amp] of P.layers) burst(t0, fr * fm, q, tau * tm, amp);
-    if (big) { burst(0.026, 1500 * f, 3, 0.006, 0.35); burst(0.038, 1100 * f, 3, 0.005, 0.2); } // Leertaste: Stabilisatoren klappern
-  }
+  const T = P.tau / 1000 * tm;
+  burst(0, P.f * fm, P.q, T, 1);
+  burst(0, P.low[0] * fm, 2, T * 1.3, P.low[1]);
+  if (!opt.up) for (const [ms, a] of P.after) burst(ms / 1000 * (0.9 + rnd() * 0.2) * tm, P.f * fm * (0.95 + rnd() * 0.1), P.q, T * 0.8, a * (opt.big ? 1.8 : 1));
+  if (opt.big && !opt.up) burst(0.026, P.f * fm * 1.1, P.q, T, 0.2); // Leertaste klappert etwas länger
+  // die ganz hohen Zisch-Anteile sanft wegnehmen (zweimal einfacher Tiefpass ~4 kHz)
+  const al = Math.exp(-2 * Math.PI * 4000 / sr); for (let pass = 0; pass < 2; pass++) { let lp = 0; for (let i = 0; i < len; i++) { lp = al * lp + (1 - al) * out[i]; out[i] = lp; } }
   let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const g = pk ? opt.amp / pk : 0;
   for (let i = 0; i < len; i++) out[i] *= g;
-  const fo = Math.floor(sr * 0.008); for (let i = 0; i < fo; i++) out[len - 1 - i] *= i / fo;
+  const fo = Math.floor(sr * 0.004); for (let i = 0; i < fo; i++) out[len - 1 - i] *= i / fo;
   return out;
 }
 function keyBufs(ac, kind) {
-  ac._kb2 = ac._kb2 || {}; if (ac._kb2[kind]) return ac._kb2[kind];
+  ac._kb3 = ac._kb3 || {}; if (ac._kb3[kind]) return ac._kb3[kind];
   let seed = 11 + kind.length * 97; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const mk = o => { const d = synthKey(kind, ac.sampleRate, Object.assign({ rnd }, o)), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); return b; };
   const r = { n: [], up: [], big: [] };
   for (let i = 0; i < 5; i++) { r.n.push(mk({ f: 0.95 + rnd() * 0.1, amp: 0.9 })); r.up.push(mk({ f: 0.95 + rnd() * 0.1, amp: 0.4, up: true })); }
   for (let i = 0; i < 3; i++) r.big.push(mk({ f: 0.93 + rnd() * 0.08, amp: 0.95, big: true }));
-  return (ac._kb2[kind] = r);
+  return (ac._kb3[kind] = r);
 }
 // eigener Kanal: trockener Klang plus etwas Hall wie in einer großen Halle
 function keyBus(ac) {
   if (ac._keyBus) return ac._keyBus;
   const bus = ac.createGain(), wet = ac.createGain(), cv = ac.createConvolver(), L = Math.floor(ac.sampleRate * 0.6), ir = ac.createBuffer(2, L, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = i < ac.sampleRate * 0.012 ? 0 : (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.13)); }
-  cv.buffer = ir; wet.gain.value = 0.22;
+  cv.buffer = ir; wet.gain.value = 0.05; // nur ein Hauch Raum, sonst wird der Klick zum Knall
   bus.connect(masterOut()); bus.connect(cv).connect(wet).connect(masterOut());
   return (ac._keyBus = bus);
 }
@@ -6182,7 +6181,7 @@ const keyMat4 = new THREE.Matrix4();
 function keyGeo(k, make) { keyGeo.c = keyGeo.c || new Map(); if (!keyGeo.c.has(k)) keyGeo.c.set(k, make()); return keyGeo.c.get(k); }
 function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1, extras = null) {
   const W = keySet(), total = keys.reduce((s, k) => s + k[0], 0), d = KU * depth; // Keycaps im gewählten Farbset
-  const row = { keys: [], walls: [], z, base: top, x: cx, type, t: -1, ph: 0, amp: 0, w: total * KU, d, world: M.genWorld, inst: [] };
+  const row = { keys: [], walls: [], movers: [], z, base: top, x: cx, type, t: -1, ph: 0, amp: 0, w: total * KU, d, world: M.genWorld, inst: [] };
   const g = new THREE.Group(); g.userData.keep = true;
   const caseH = 1.1, cw = total * KU + 0.6, cd = d + 0.05;
   const cs = new THREE.Mesh(keyGeo('case' + cw.toFixed(2) + cd.toFixed(2), () => new THREE.BoxGeometry(cw, caseH, cd)), tc(W.case)); cs.position.y = -0.85 + 0.28 - caseH / 2; g.add(cs);
@@ -6197,7 +6196,7 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1, extras = null) 
   const byCol = new Map(); let x0 = -total * KU / 2;
   for (const [wu, label, kind] of keys) {
     const w = KU * wu - 0.18, h = 0.85, dd = d - 0.18, kx = x0 + KU * wu / 2; x0 += KU * wu;
-    const [col, text] = kind === 'h' ? [0xd81b2a, '#ffe0e0'] : kind === 'c' ? [0x2bb673, '#ffffff'] : kind === 'b' ? [0x3fdc7a, '#0d2a14'] : kind === 'g' ? [0xffd23f, '#7a4a00'] : type === 'boost' && label === '>>' ? [0x3fdc7a, '#0d2a14'] : kind === 'x' ? W.accent : kind === 'm' ? W.mod[Math.random() < 0.7 ? 0 : 1] : (() => { const q = Math.random(); return q < 0.16 ? W.mod[1] : q < 0.22 ? W.mod[0] : W.alpha[q < 0.72 ? 0 : 1]; })();
+    const [col, text] = kind === 'z' ? [0x23262e, '#9aa3b5'] : kind === 'h' ? [0xd81b2a, '#ffe0e0'] : kind === 'c' ? [0x2bb673, '#ffffff'] : kind === 'b' ? [0x3fdc7a, '#0d2a14'] : kind === 'g' ? [0xffd23f, '#7a4a00'] : type === 'boost' && label === '>>' ? [0x3fdc7a, '#0d2a14'] : kind === 'x' ? W.accent : kind === 'm' ? W.mod[Math.random() < 0.7 ? 0 : 1] : (() => { const q = Math.random(); return q < 0.16 ? W.mod[1] : q < 0.22 ? W.mod[0] : W.alpha[q < 0.72 ? 0 : 1]; })();
     const kg = new THREE.Group();
     if (label) { const lw = Math.min(w, dd) * 0.62, pl = new THREE.Mesh(keyPlaneGeo(depth > wu ? lw : Math.min(w * 0.82, lw * Math.max(1, label.length * 0.42)), lw), keyLetterMat(label, text)); pl.rotation.x = -Math.PI / 2; if (depth > wu) pl.rotation.z = Math.PI / 2; pl.position.y = h / 2 + 0.01; kg.add(pl); }
     kg.position.set(kx, -h / 2, 0); g.add(kg);
@@ -6214,9 +6213,11 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1, extras = null) 
   }
   // Aufbauten auf der Reihe: Hürden, Wände, Pfosten und Schilder
   for (const e of extras || []) {
-    if (e.sign) { const sg = sign2(e.sign, e.sw || 7, e.sh || 1.5, e.bg || '#1d2a44', e.fg || '#ffc83d'); sg.position.set(e.x || 0, e.y, 0); g.add(sg); continue; }
+    if (e.sign) { const sg = sign2(e.sign, e.sw || 7, e.sh || 1.5, e.bg || '#1d2a44', e.fg || '#ffc83d'); sg.position.set(e.x || 0, e.y, e.z || 0); g.add(sg); continue; }
     const m = new THREE.Mesh(keyGeo('ex' + e.w.toFixed(2) + '|' + e.h.toFixed(2) + '|' + e.d.toFixed(2), () => roundedBox(e.w, e.h, e.d, Math.min(0.22, e.w / 3, e.d / 3))), tc(e.col)); m.position.set(e.x, e.h / 2, 0); g.add(m);
     const so = { mesh: new THREE.Object3D(), kind: 'solid', w: e.w, h: e.h, d: e.d, box: new THREE.Box3() }; so.mesh.position.set(cx + e.x, top + e.h / 2, z); updateBox(so); solids.push(so); row.walls.push(so);
+    if (e.mv) { row.movers.push({ m, so, e, ox: 0, oy: 0 }); }
+    if (e.gate) { row.gate = { m, so, need: e.gate }; if (keyState().steps >= e.gate) { so.off = true; m.visible = false; } }
   }
   g.position.set(cx, top, z); world.add(g); row.g = g;
   for (const k of row.keys) { k.s.mesh.position.set(cx + k.kx, top - k.h / 2, z); updateBox(k.s); solids.push(k.s); }
@@ -6233,59 +6234,57 @@ const KEY_STAGES = 12, KEY_WORLD_PRICE = [0, 8000, 25000, 60000, 120000, 250000]
 const keyRng = seed => { let x = seed % 2147483646 + 1; return () => (x = x * 16807 % 2147483647) / 2147483647; };
 const tempoMul = steps => Math.min(2.6, 1 + 0.55 * Math.log10(1 + steps / 40));
 const tempoFor = mul => mul <= 1 ? 0 : Math.ceil(40 * (Math.pow(10, (mul - 1) / 0.55) - 1));
+const keyGateNeed = (w, s) => Math.round(25 * Math.pow(w * KEY_STAGES + s, 1.6) / 10) * 10;
 function keyStagePlan(w, s) {
   const r = keyRng(7 + w * 977 + s * 131), d = Math.min(1, (w * KEY_STAGES + s) / (KEY_WORLDS.length * KEY_STAGES - 1)), N = KEY_W, S = keySet();
-  const rows = [], wallC = S.mod[1][0], barC = S.accent[0], full = N * KU;
+  const rows = [], wallC = S.mod[1][0], full = N * KU, yel = c => ((c >> 16) & 255) > 200 && ((c >> 8) & 255) > 170 && (c & 255) < 140, blockC = yel(S.accent[0]) ? S.mod[0][0] : S.accent[0];
   const row = (keys, o = {}) => rows.push(Object.assign({ keys }, o)), plain = (o) => row(alphaKeys(N), o);
-  const hot = safe => Array.from({ length: N }, (_, i) => safe.includes(i) ? [1, KEY_LETTERS[(i * 7 + s * 3 + rows.length) % 26], 'a'] : [1, '!', 'h']);
+  const L = n => alphaKeys(n);
+  const deco = () => { const q = r(); return q < 0.1 ? [[1, 'STRG', 'm'], [1, 'ALT', 'm'], [3, 'SPACE', 'm'], [1, 'ALT', 'm'], [1, 'STRG', 'm']] : q < 0.18 ? '1234567'.split('').map(c => [1, c, 'a']) : q < 0.26 ? [[1, 'ESC', 'x'], ...Array.from({ length: 6 }, (_, i) => [1, 'F' + (i + 1), 'm'])] : q < 0.34 ? [[1.5, 'SHIFT', 'm'], ...L(4), [1.5, 'SHIFT', 'm']] : q < 0.42 ? [[1.5, 'TAB', 'm'], ...L(4), [1.5, 'ENTER', 'x']] : L(N); };
   const arch = (text, bg, fg) => [{ x: -full / 2 + 0.35, w: 0.5, h: 6.2, d: 0.5, col: wallC }, { x: full / 2 - 0.35, w: 0.5, h: 6.2, d: 0.5, col: wallC }, { sign: text, y: 5.6, sw: Math.min(full - 1.4, 8), bg, fg }];
+  const gapRows = () => 3 + Math.floor(r() * 2);
   // Start der Etappe = Checkpoint
   row(Array.from({ length: N }, () => [1, '', 'c']), { cp: s, extras: arch(s ? 'ETAPPE ' + (s + 1) : 'WELT ' + (w + 1) + ' · LOS!', '#2bb673', '#fffdf6') });
   plain(); plain({ gold: true });
-  const pool = ['hurdle', 'walls', 'bridge'];
-  if (s >= 1 || w) pool.push('islands');
-  if (s >= 2 || w) pool.push('spring');
-  if (s >= 4 || w) pool.push('walls', 'bridge', 'islands');
-  const n = 2 + Math.floor(d * 2.5 + s / 5);
+  const pool = ['run', 'walls', 'slide'];
+  if (s >= 1 || w) pool.push('spring', 'rise');
+  if (s >= 4 || w) pool.push('walls', 'slide', 'rise');
+  const target = 55 + Math.floor(d * 35 + r() * 10);
   let last = '';
-  for (let i = 0; i < n; i++) {
+  while (rows.length < target) {
     let t = pool[Math.floor(r() * pool.length)]; if (t === last) t = pool[Math.floor(r() * pool.length)]; last = t;
-    if (t === 'hurdle') {
-      const k = 1 + Math.floor(r() * 2 + d * 2);
-      for (let j = 0; j < k; j++) { plain({ extras: [{ x: 0, w: full, h: 0.9 + d * 0.6 + r() * 0.2, d: 0.7, col: barC }] }); plain(); }
-    } else if (t === 'walls') {
+    if (t === 'run') { const k = 4 + Math.floor(r() * 4); for (let j = 0; j < k; j++) row(deco()); }
+    else if (t === 'walls') {
       const k = 2 + Math.floor(r() * 2 + d * 2), gw = d > 0.5 ? 1 : 2;
       for (let j = 0; j < k; j++) {
         const gi = Math.floor(r() * (N - gw + 1)), rg = N - gi - gw, ex = [];
         if (gi > 0) ex.push({ x: -full / 2 + gi * KU / 2, w: gi * KU, h: 3.4, d: 0.8, col: wallC });
         if (rg > 0) ex.push({ x: full / 2 - rg * KU / 2, w: rg * KU, h: 3.4, d: 0.8, col: wallC });
-        plain({ extras: ex }); plain();
+        plain({ extras: ex }); for (let q = gapRows(); q > 0; q--) row(deco());
       }
-    } else if (t === 'bridge') {
-      const k = 4 + Math.floor(d * 6 + r() * 3), wd = d < 0.35 ? 2 : 1; let p = Math.floor((N - wd) / 2);
-      for (let j = 0; j < k; j++) { p = Math.max(0, Math.min(N - wd, p + Math.floor(r() * 3) - 1)); row(hot(Array.from({ length: wd }, (_, q) => p + q))); }
-      plain();
-    } else if (t === 'islands') {
-      const k = 3 + Math.floor(d * 3 + r() * 2), gap = d > 0.6 ? 2 : 1; let p = Math.floor(r() * (N - 1));
+    } else if (t === 'slide') { // Schiebe-Wand: fährt hin und her, mal ist links, mal rechts frei
+      const k = 2 + Math.floor(r() * 2 + d * 1.5), ww = full * (0.5 + d * 0.15);
+      for (let j = 0; j < k; j++) { plain({ extras: [{ x: 0, w: ww, h: 3.4, d: 0.8, col: blockC, mv: { ax: 'x', amp: (full - ww) / 2, sp: 1.1 + d * 1.2, ph: r() * 6.28 } }] }); for (let q = gapRows(); q > 0; q--) row(deco()); }
+    } else if (t === 'rise') { // Stampf-Tasten: fahren aus dem Boden hoch und wieder runter
+      const k = 3 + Math.floor(r() * 2 + d * 3);
       for (let j = 0; j < k; j++) {
-        for (let q = 0; q < gap; q++) row(hot([]));
-        p = Math.max(0, Math.min(N - 2, p + (gap > 1 ? Math.floor(r() * 3) - 1 : Math.floor(r() * 5) - 2))); row(hot([p, p + 1]));
+        const a = Math.floor(r() * (N - 1)); let b2 = Math.floor(r() * (N - 1)); if (Math.abs(b2 - a) < 2) b2 = (a + 3) % (N - 1);
+        const ex = [a, b2].map((c, q) => ({ x: -full / 2 + (c + 1) * KU, w: 2 * KU - 0.2, h: 3, d: KU - 0.2, col: blockC, mv: { ax: 'y', amp: 3, sp: 1.4 + d * 1.2, ph: r() * 6.28 + q * 2 } }));
+        plain({ extras: ex }); row(deco());
       }
-      plain();
     } else if (t === 'spring') {
       const c = Math.floor(N / 2);
       row(Array.from({ length: N }, (_, i) => Math.abs(i - c) <= 1 ? [1, '^', 'b'] : [1, KEY_LETTERS[(i * 5 + s) % 26], 'a']));
-      plain({ extras: [{ x: 0, w: full, h: 4.2 + d, d: 1.2, col: wallC }] }); plain();
+      plain({ extras: [{ x: 0, w: full, h: 4.2 + d, d: 1.2, col: wallC }] }); for (let q = gapRows(); q > 0; q--) row(deco());
     }
   }
-  // Tempo-Sprung am Ende jeder dritten Etappe
+  // Tempo-Tor am Ende jeder dritten Etappe: geht erst auf, wenn du genug Tempo hast. Davor ein Laufband zum Trainieren.
   if (s % 3 === 2) {
-    const c = Math.min(5, 1 + Math.round(d * 4.5 + (s === KEY_STAGES - 1 ? 0.5 : 0)));
-    const need = (c * (KU + 0.04) + 0.8) / (SPEED * 0.7 * 0.85), tp = tempoFor(need);
-    plain({ extras: tp > 0 ? [{ sign: 'TEMPO ' + tp + ' NÖTIG', y: 4.6, sw: 8, bg: '#ff4a2b', fg: '#fffdf6' }] : [] });
-    for (let j = 0; j < c; j++) row(hot([]));
+    const need = keyGateNeed(w, s);
+    plain(); row([[N, '', 'z']], { belt: true, depth: 2, extras: [{ sign: 'LAUFBAND', y: 2.4, sw: 4, sh: 0.9, bg: '#1d2a44', fg: '#ffffff' }] }); plain();
+    plain({ gateRow: true, extras: [{ x: 0, w: full, h: 7, d: 0.8, col: 0x3b6fd6, gate: need }, { sign: 'TEMPO ' + need.toLocaleString('de-DE') + ' NÖTIG', y: 3.6, z: 0.5, sw: 9, bg: '#1d2a44', fg: '#ffffff' }] });
   }
-  plain();
+  plain(); plain();
   if (s === KEY_STAGES - 1) {
     row(Array.from({ length: N }, () => [1, '', 'g']), { finish: true, extras: arch('ZIEL!', '#ffd23f', '#5a3a00') });
     plain({ extras: [{ x: 0, w: full, h: 8, d: 0.8, col: wallC }] });
@@ -6295,8 +6294,8 @@ function keyStagePlan(w, s) {
 // ---------- Spielstand von Tasten-Rausch (bleibt gespeichert) ----------
 // bal = Punkte zum Ausgeben, total = alle jemals gesammelten Punkte (machen dich schneller)
 const KEY_SHOP_SOUNDS = [
-  ['thock', 'Schoko-Thock', 'tief, satt und weich', 0], ['linear', 'Linear', 'glatt und leise', 300], ['clicky', 'Klicky', 'hell, doppelter Klick', 600],
-  ['creamy', 'Extra-Creamy', 'weich und cremig', 1000], ['pop', 'Bubble', 'kleiner Plopp', 1500], ['typewriter', 'Schreib­maschine', 'mit Glöckchen', 2500]
+  ['thock', 'Schoko', 'wie die Schoko-Tastatur', 0], ['linear', 'Linear', 'glatt und leise', 300], ['clicky', 'Klicky', 'hell, doppelter Klick', 600],
+  ['creamy', 'Creamy', 'etwas dunkler und weicher', 1000], ['pop', 'Bubble', 'kleiner Plopp', 1500], ['typewriter', 'Schreib­maschine', 'mit Glöckchen', 2500]
 ];
 const KEY_SETS = [
   { id: 'klassik', name: 'Klassik', price: 0, case: 0x3a4152, alpha: [[0xf2efe6, '#3a3f4a'], [0xdcd8cc, '#3a3f4a']], mod: [[0x8f96a3, '#ffffff'], [0x6b7383, '#ffffff']], accent: [0xff8a2b, '#ffffff'] },
@@ -6461,8 +6460,8 @@ Object.assign(MINI, {
       }
       const q = M.queue.shift(); let keys = q.keys;
       if (q.gold && q.stage === M.goldStage && !M.goldTaken) { keys = keys.slice(); keys[Math.floor(Math.random() * keys.length)] = [1, 'GOLD', 'g']; }
-      M.genZ -= 0.04; const rw = keyRow(M, 0, 0, M.genZ - KU / 2, keys, 'normal', 1, q.extras); M.genZ -= KU;
-      rw.cp = q.cp; rw.finish = q.finish; rw.stage = q.stage;
+      const dep = q.depth || 1; M.genZ -= 0.04; const rw = keyRow(M, 0, 0, M.genZ - KU * dep / 2, keys, 'normal', dep, q.extras); M.genZ -= KU * dep;
+      rw.cp = q.cp; rw.finish = q.finish; rw.stage = q.stage; rw.belt = q.belt;
       if (!q.extras && !q.cp && !keys.some(k => k[2] === 'h') && Math.random() < 0.15) M.coins.push(mgCoin((Math.floor(Math.random() * KEY_W) - (KEY_W - 1) / 2) * KU, 1.4, rw.z));
       while (M.hallZ > M.genZ - 60) { keyHall(M, M.hallZ); M.hallZ -= HALL_LEN; }
       return true;
@@ -6484,9 +6483,10 @@ Object.assign(MINI, {
       const L = M.lobby, beltV = 3.2; // Rillen laufen vom Pult weg nach hinten
       L.beltCaps.children.forEach(c => { c.position.z = L.bz + L.bl / 2 - 0.2 - ((((c.userData.k * L.bl / 14 + tAll * beltV) % (L.bl - 0.4)) + L.bl) % (L.bl - 0.4)); });
       // auf dem Laufband: die Figur rennt automatisch auf der Stelle (mit Laufanimation) und sammelt Punkte
-      runInPlace = live && P.onGround && P.pos.y < 0.4 && Math.abs(P.pos.x - L.bx) < L.bw / 2 && Math.abs(P.pos.z - L.bz) < L.bl / 2;
+      const onLobbyBelt = live && P.onGround && P.pos.y < 0.4 && Math.abs(P.pos.x - L.bx) < L.bw / 2 && Math.abs(P.pos.z - L.bz) < L.bl / 2;
+      runInPlace = onLobbyBelt || (live && P.onGround && M.onBelt); M.onBelt = false;
       if (runInPlace) {
-        if (Math.hypot(P.vel.x, P.vel.z) < 1) { let d0 = 0 - P.facing; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); P.facing += d0 * Math.min(1, dt * 10); }
+        if (Math.hypot(P.vel.x, P.vel.z) < 1) { let d0 = (onLobbyBelt ? 0 : Math.PI) - P.facing; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); P.facing += d0 * Math.min(1, dt * 10); }
         if ((M.stepT -= dt) <= 0) { M.stepT = 0.36; st.steps++; keyClick(st.snd); keyPoints(3, new V3(P.pos.x, P.pos.y + 2.4, P.pos.z)); }
       }
       // Shop-Stand: hinlaufen öffnet den Shop
@@ -6500,9 +6500,21 @@ Object.assign(MINI, {
         if (rw.t >= 0 && !rw.off) { rw.t -= dt; rx += Math.sin(tAll * 70) * 0.06; if (rw.t <= 0) { rw.off = true; rw.vy = 0; for (const k of rw.keys) { k.s.off = true; k.pressed = false; } } }
         if (rw.off) { rw.vy -= 30 * dt; rw.g.position.y += rw.vy * dt; continue; }
         const near = rw.z > P.pos.z - 40; if (rw.near !== near) { rw.near = near; for (const k of rw.keys) k.kg.visible = near; }
+        for (const mv of rw.movers) {
+          const e = mv.e, ph = tAll * e.mv.sp + e.mv.ph, so = mv.so;
+          const nx = e.mv.ax === 'x' ? Math.sin(ph) * e.mv.amp : 0, ny = e.mv.ax === 'y' ? (0.5 - 0.5 * Math.cos(ph)) * e.mv.amp - e.h : 0;
+          const dx = nx - mv.ox, dy = ny - mv.oy; mv.ox = nx; mv.oy = ny;
+          mv.m.position.set(e.x + nx, e.h / 2 + ny, 0);
+          so.mesh.position.set(rw.x + e.x + nx, rw.base + e.h / 2 + ny, rw.z); updateBox(so);
+          if (P.onGround && P.ground === so) { P.pos.x += dx; P.pos.y += dy; }
+          else if (overlaps(playerBox(), so.box)) { if (e.mv.ax === 'y') P.pos.y = so.box.max.y + 0.01; else P.pos.x += dx + Math.sign(dx || 1) * 0.05; }
+        }
+        if (rw.gate && rw.gate.so.off !== true && st.steps >= rw.gate.need) { rw.gate.so.off = true; rw.gate.m.visible = false; if (live && Math.abs(P.pos.z - rw.z) < 30) { toast('Tempo-Tor offen!'); beep('check'); } }
+        if (rw.gate && !rw.gate.so.off && live && P.pos.z - rw.z < 3 && P.pos.z - rw.z > 0 && (M.gateTip = (M.gateTip || 0) - dt) <= 0) { M.gateTip = 4; toast('Du brauchst Tempo ' + rw.gate.need.toLocaleString('de-DE') + '. Lauf auf dem Laufband davor!'); }
         rw.g.position.set(rx, ry, rw.z);
         for (const k of rw.keys) {
           const s = k.s, on = live && P.onGround && P.ground === s;
+          if (on && rw.belt) M.onBelt = true;
           if (on && !k.pressed) {
             k.pressed = true; keyClick(st.snd, k.space ? 3 : k.wu);
             if (k.hot) { if (live) M.failReq = true; }
