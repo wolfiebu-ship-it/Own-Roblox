@@ -2491,7 +2491,11 @@ const KEY_ACTIONS = [
   ['KeyF', 'Admin: Fliegen · Frontflip (Skaten)'], ['KeyH', 'Haupt-Erfinder: Bann-Hammer'], ['KeyG', 'Hammer zuschlagen'], ['KeyL', 'Liste der Gebannten'],
   ['KeyN', 'Blaster-Arena: Waffen-Shop'], ['KeyT', 'Skaten: Anschieben'], ['KeyV', 'Skaten: Drop-In'], ['KeyU', 'Haupt-Erfinder: Unsterblich'], ['KeyB', 'Admin: Bauen'], ['KeyR', 'Backflip (Skaten) · Bauen: Werkzeug']
 ];
-let keyBinds = store.get('klotzwelt-tasten', {}) || {};
+let keyBinds = (() => { // nur echte Tastenbelegungen (früher lag hier versehentlich auch der Tasten-Rausch-Spielstand)
+  const d = store.get('klotzwelt-tasten', {}) || {}, o = {};
+  for (const [def] of KEY_ACTIONS) if (typeof d[def] === 'string') o[def] = d[def];
+  return o;
+})();
 const keyName = c => !c ? '–' : /^Mouse/.test(c) ? ({ Mouse0: 'Linksklick', Mouse1: 'Mausrad-Klick', Mouse2: 'Rechtsklick' })[c] || 'Maustaste ' + (Number(c.slice(5)) + 1) : c === 'Space' ? 'Leertaste' : /^Shift/.test(c) ? 'Shift' : /^Control/.test(c) ? 'Strg' : /^Alt/.test(c) ? 'Alt' : c === 'Enter' ? 'Enter' : c === 'Tab' ? 'Tab' : c === 'Backspace' ? 'Rücktaste' : c === 'CapsLock' ? 'Feststell' :
   c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num ' + c.slice(6) : ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[c] || c;
 // gedrückte Taste -> Standard-Taste der Aktion (der Rest des Spiels kennt nur die Standard-Tasten)
@@ -2522,7 +2526,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.2';
+const BUILD = '2026-12-05.3';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6214,13 +6218,14 @@ const KEY_SETS = [
 ];
 function keyState() {
   if (keyState.s) return keyState.s;
-  const d = store.get('klotzwelt-tasten', null) || {};
+  let d = store.get('klotzwelt-tastenrausch', null);
+  if (!d) { const old = store.get('klotzwelt-tasten', null); d = old && (old.bal != null || old.own) ? old : {}; } // alten Spielstand übernehmen
   const s = { bal: Math.max(0, Math.round(d.bal || 0)), total: Math.max(0, Math.round(d.total || 0)), best: d.best || 0, snd: d.snd || keySound || 'thock', set: d.set || 'klassik', own: { snd: Array.isArray(d.own && d.own.snd) ? d.own.snd : ['thock'], set: Array.isArray(d.own && d.own.set) ? d.own.set : ['klassik'] } };
   if (!s.own.snd.includes('thock')) s.own.snd.push('thock'); if (!s.own.set.includes('klassik')) s.own.set.push('klassik');
   if (!s.own.snd.includes(s.snd)) s.snd = 'thock'; if (!s.own.set.includes(s.set)) s.set = 'klassik';
   keySound = s.snd; return (keyState.s = s);
 }
-function keySave() { const s = keyState(); store.set('klotzwelt-tasten', s); keySound = s.snd; }
+function keySave() { const s = keyState(); store.set('klotzwelt-tastenrausch', s); keySound = s.snd; }
 const keySet = () => KEY_SETS.find(x => x.id === keyState().set) || KEY_SETS[0];
 // Tempo: je mehr Punkte du insgesamt gesammelt hast, desto schneller (bis gut das Doppelte)
 const keySpeed = () => Math.min(2.1, 1 + 0.5 * Math.log10(1 + keyState().total / 300));
@@ -6260,7 +6265,7 @@ function keyLobby(M) {
   const base = addBox(cx, -0.8, cz, w, 1.6, d, S.case); base.mesh.material = tc(S.case);
   // Rand rundherum (wie ein Tastatur-Gehäuse), vorne nur die Öffnung zum START
   const rimC = new THREE.Color(S.case).multiplyScalar(0.75).getHex(), rimH = 1.8;
-  const rim = (x, z, rw, rd) => { const r = addBox(x, rimH / 2, z, rw, rimH, rd, rimC); r.mesh.material = tc(rimC); };
+  const rim = (x, z, rw, rd) => { const r = addBox(x, rimH / 2, z, rw, rimH, rd, rimC); r.mesh.material = tc(rimC); const f = addBox(x, rimH + 8, z, rw, 16, rd, 0xffffff); f.mesh.visible = false; f.mesh.castShadow = false; };
   rim(LOBBY.x0 - 0.5, cz, 1, d + 2); rim(LOBBY.x1 + 0.5, cz, 1, d + 2); rim(cx, LOBBY.z1 + 0.5, w + 2, 1);
   const sideW = (w / 2 - LOBBY.door); rim(LOBBY.x0 + sideW / 2, LOBBY.z0 - 0.5, sideW, 1); rim(LOBBY.x1 - sideW / 2, LOBBY.z0 - 0.5, sideW, 1);
   // Bodenmuster aus flachen Keycaps
@@ -6392,10 +6397,11 @@ Object.assign(MINI, {
       // Laufband: Keycaps wandern nach hinten; wer dagegen läuft, sammelt Punkte
       const L = M.lobby, beltV = 6.5 * runMul;
       L.beltCaps.children.forEach(c => { c.position.z = L.bz - L.bl / 2 + 1 + (((c.userData.k * 2 + tAll * beltV) % L.bl) + L.bl) % L.bl; c.visible = c.position.z < L.bz + L.bl / 2 - 0.9; });
-      if (live && P.onGround && P.ground === L.belt) {
-        P.pos.z += beltV * dt;
-        const moving = Math.hypot(P.vel.x, P.vel.z) > 3;
-        if (moving && (M.stepT -= dt) <= 0) { M.stepT = 0.28 / runMul; keyClick(st.snd); keyPoints(3, new V3(P.pos.x, P.pos.y + 2.4, P.pos.z)); }
+      // auf dem Laufband: die Figur rennt automatisch auf der Stelle (mit Laufanimation) und sammelt Punkte
+      runInPlace = live && P.onGround && P.ground === L.belt;
+      if (runInPlace) {
+        if (Math.hypot(P.vel.x, P.vel.z) < 1) { let d0 = Math.PI - P.facing; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); P.facing += d0 * Math.min(1, dt * 10); }
+        if ((M.stepT -= dt) <= 0) { M.stepT = 0.3 / runMul; keyClick(st.snd); keyPoints(3, new V3(P.pos.x, P.pos.y + 2.4, P.pos.z)); }
       }
       // Shop-Stand: hinlaufen öffnet den Shop
       const near = live && Math.hypot(P.pos.x - L.shop.x, P.pos.z - L.shop.z) < 2.6;
@@ -7099,7 +7105,7 @@ function showBest() { const b = store.get('klotzwelt-bestzeit', null); $('best')
 function showMenu() {
   { const bn = document.getElementById('mgBanner'); if (bn) bn.style.opacity = 0; }
   if (['skate', 'fight', 'blaster', 'tag'].includes(lastGame) || isRace(lastGame)) { avatar.rotation.z = 0; rebuildAvatar(); }
-  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; keyAudioSession(false); $('keySndBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
+  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; runInPlace = false; keyAudioSession(false); $('keySndBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
   mode = 'menu';
   document.body.className = 'menu';
   $('home').hidden = false; $('hud').hidden = true; $('win').hidden = true;
@@ -7432,8 +7438,9 @@ function updateMovers() {
     else if (mode !== 'menu' && overlaps(playerBox(), mv.s.box)) P.pos[mv.axis] += nw - old; // seitlich angeschoben statt hindurch
   }
 }
+let runInPlace = false; // Tasten-Rausch-Laufband: Laufanimation ohne Bewegung
 function animateAvatar(dt) {
-  const sp = Math.hypot(P.vel.x, P.vel.z);
+  const sp = runInPlace ? Math.max(Math.hypot(P.vel.x, P.vel.z), SPEED * runMul) : Math.hypot(P.vel.x, P.vel.z);
   P.walk += sp * dt * 1.4;
   const amt = P.onGround ? Math.min(1, sp / SPEED) : 0;
   const u = avatar.userData, sw = Math.sin(P.walk) * 0.8 * amt;
@@ -7474,8 +7481,10 @@ function updatePlayer(dt) {
     if (mode === 'obby' && !game.running && game.time === 0) game.running = true;
   }
   if (jumpPressed) { P.jumpBuf = 0.15; jumpPressed = false; }
+  // Sprung-Taste gedrückt halten: springt automatisch immer wieder (wie bei Roblox)
+  const holdJump = (keys.Space || keys.TouchUp) && P.onGround;
   P.jumpBuf -= dt; P.coyote = P.onGround ? 0.1 : P.coyote - dt;
-  if (active && mode !== 'fight' && !flying && P.jumpBuf > 0 && P.coyote > 0) {
+  if (active && mode !== 'fight' && !flying && (P.jumpBuf > 0 || holdJump) && P.coyote > 0) {
     P.vel.y = JUMP; P.jumpBuf = 0; P.coyote = 0; beep('jump');
     if (mode === 'obby' && !game.running && game.time === 0) game.running = true;
   }
