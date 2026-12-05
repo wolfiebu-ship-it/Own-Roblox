@@ -547,7 +547,7 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
 .ksChip { border: 3px solid var(--ink); border-radius: 999px; padding: 3px 12px; background: var(--paper); font-weight: 800; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
 .ksChip b { font-family: var(--display); font-weight: 400; font-size: 18px; }
 .ksX { padding: 4px 11px; font-size: 16px; }
-.ksTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); border: 3px solid var(--ink); border-radius: 12px; padding: 4px; }
+.ksTabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: var(--soft); border: 3px solid var(--ink); border-radius: 12px; padding: 4px; }
 .ksTab { border: 0; border-radius: 8px; padding: 9px; font-family: var(--display); font-size: 17px; background: transparent; }
 .ksTab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
 #ksGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 44%), 1fr)); gap: 10px; overflow-y: auto; min-height: 0; padding: 2px 4px 6px 2px; }
@@ -726,9 +726,9 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
 <div id="kshopShade" hidden></div>
 <div id="kshop" class="panel" hidden role="dialog" aria-labelledby="ksTitle">
   <div class="ksHead"><h2 id="ksTitle">Tasten-Shop</h2><span class="ksChip"><i class="kp"></i><b id="ksBal">0</b></span><span class="ksChip ksSpd">Tempo <b id="ksSpeed">x1.00</b></span><button class="btn ksX" id="ksClose" type="button" aria-label="Schließen">✕</button></div>
-  <div class="ksTabs" role="tablist"><button class="ksTab" type="button" role="tab" data-tab="sets">Keycap-Farben</button><button class="ksTab" type="button" role="tab" data-tab="snd">Klänge</button></div>
+  <div class="ksTabs" role="tablist"><button class="ksTab" type="button" role="tab" data-tab="sets">Keycap-Farben</button><button class="ksTab" type="button" role="tab" data-tab="snd">Klänge</button><button class="ksTab" type="button" role="tab" data-tab="worlds">Welten</button></div>
   <div id="ksGrid"></div>
-  <p class="small ksNote">Punkte gibt es für jede Taste, auf die du springst, und auf dem Laufband. Je mehr Punkte du insgesamt sammelst, desto schneller wirst du.</p>
+  <p class="small ksNote">Jede Taste bringt Punkte und +1 Tempo, das Laufband auch. Mit mehr Tempo läufst du schneller und springst weiter. Schaffst du eine Welt, kannst du hier die nächste freischalten.</p>
 </div>
 <div id="banNote" class="panel" hidden role="alertdialog" aria-labelledby="bnTitle">
   <div class="bnHead"><span class="bnBang">!!</span><h2 id="bnTitle">Du bist gebannt</h2><span class="bnBang">!!</span></div>
@@ -2526,7 +2526,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.4';
+const BUILD = '2026-12-05.5';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6177,10 +6177,10 @@ function keyDeco(M, z) {
 // eine Tastatur-Reihe über die ganze Breite: Gehäuse mit Rand links und rechts, darauf farbige Keycaps (jede einzeln drückbar)
 // keys: [[Breite in Tasten, Beschriftung, Art], ...]; Art: 'a' Buchstabe, 'm' Sondertaste, 'x' Akzent
 // Gleiche Keycaps einer Reihe werden zusammen gezeichnet (schnell, auch wenn es sehr viele sind).
-const KEY_W = 11; // Tasten pro Reihe
+const KEY_W = 7; // Tasten pro Reihe (Parcours-Breite)
 const keyMat4 = new THREE.Matrix4();
 function keyGeo(k, make) { keyGeo.c = keyGeo.c || new Map(); if (!keyGeo.c.has(k)) keyGeo.c.set(k, make()); return keyGeo.c.get(k); }
-function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
+function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1, extras = null) {
   const W = keySet(), total = keys.reduce((s, k) => s + k[0], 0), d = KU * depth; // Keycaps im gewählten Farbset
   const row = { keys: [], walls: [], z, base: top, x: cx, type, t: -1, ph: 0, amp: 0, w: total * KU, d, world: M.genWorld, inst: [] };
   const g = new THREE.Group(); g.userData.keep = true;
@@ -6197,13 +6197,13 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
   const byCol = new Map(); let x0 = -total * KU / 2;
   for (const [wu, label, kind] of keys) {
     const w = KU * wu - 0.18, h = 0.85, dd = d - 0.18, kx = x0 + KU * wu / 2; x0 += KU * wu;
-    const [col, text] = type === 'boost' && label === '>>' ? [0x3fdc7a, '#0d2a14'] : kind === 'x' ? W.accent : kind === 'm' ? W.mod[Math.random() < 0.7 ? 0 : 1] : (() => { const q = Math.random(); return q < 0.07 ? W.accent : q < 0.16 ? W.mod[1] : q < 0.22 ? W.mod[0] : W.alpha[q < 0.72 ? 0 : 1]; })();
+    const [col, text] = kind === 'h' ? [0xd81b2a, '#ffe0e0'] : kind === 'c' ? [0x2bb673, '#ffffff'] : kind === 'b' ? [0x3fdc7a, '#0d2a14'] : kind === 'g' ? [0xffd23f, '#7a4a00'] : type === 'boost' && label === '>>' ? [0x3fdc7a, '#0d2a14'] : kind === 'x' ? W.accent : kind === 'm' ? W.mod[Math.random() < 0.7 ? 0 : 1] : (() => { const q = Math.random(); return q < 0.16 ? W.mod[1] : q < 0.22 ? W.mod[0] : W.alpha[q < 0.72 ? 0 : 1]; })();
     const kg = new THREE.Group();
     if (label) { const lw = Math.min(w, dd) * 0.62, pl = new THREE.Mesh(keyPlaneGeo(depth > wu ? lw : Math.min(w * 0.82, lw * Math.max(1, label.length * 0.42)), lw), keyLetterMat(label, text)); pl.rotation.x = -Math.PI / 2; if (depth > wu) pl.rotation.z = Math.PI / 2; pl.position.y = h / 2 + 0.01; kg.add(pl); }
     kg.position.set(kx, -h / 2, 0); g.add(kg);
     const gk = w.toFixed(2) + '|' + dd.toFixed(2) + '|' + col;
     if (!byCol.has(gk)) byCol.set(gk, { w, dd, h, col, list: [] });
-    const k = { s: { mesh: new THREE.Object3D(), kind: 'solid', w, h, d: dd, box: new THREE.Box3() }, kg, kx, h, wu, label, dip: 0, shown: 0, pressed: false, counted: false, space: label === 'SPACE', boost: label === '>>' };
+    const k = { s: { mesh: new THREE.Object3D(), kind: kind === 'b' ? 'bounce' : 'solid', squish: 0, w, h, d: dd, box: new THREE.Box3() }, kg, kx, h, wu, label, dip: 0, shown: 0, pressed: false, counted: false, space: label === 'SPACE', boost: label === '>>', hot: kind === 'h', gold: kind === 'g' && label === 'GOLD' };
     byCol.get(gk).list.push(k); row.keys.push(k);
   }
   const mm = new THREE.Matrix4();
@@ -6212,6 +6212,12 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
     b.list.forEach((k, i) => { k.im = im; k.ii = i; mm.makeTranslation(k.kx, -k.h / 2, 0); im.setMatrixAt(i, mm); });
     im.instanceMatrix.needsUpdate = true; g.add(im); row.inst.push(im);
   }
+  // Aufbauten auf der Reihe: Hürden, Wände, Pfosten und Schilder
+  for (const e of extras || []) {
+    if (e.sign) { const sg = sign2(e.sign, e.sw || 7, e.sh || 1.5, e.bg || '#1d2a44', e.fg || '#ffc83d'); sg.position.set(e.x || 0, e.y, 0); g.add(sg); continue; }
+    const m = new THREE.Mesh(keyGeo('ex' + e.w.toFixed(2) + '|' + e.h.toFixed(2) + '|' + e.d.toFixed(2), () => roundedBox(e.w, e.h, e.d, Math.min(0.22, e.w / 3, e.d / 3))), tc(e.col)); m.position.set(e.x, e.h / 2, 0); g.add(m);
+    const so = { mesh: new THREE.Object3D(), kind: 'solid', w: e.w, h: e.h, d: e.d, box: new THREE.Box3() }; so.mesh.position.set(cx + e.x, top + e.h / 2, z); updateBox(so); solids.push(so); row.walls.push(so);
+  }
   g.position.set(cx, top, z); world.add(g); row.g = g;
   for (const k of row.keys) { k.s.mesh.position.set(cx + k.kx, top - k.h / 2, z); updateBox(k.s); solids.push(k.s); }
   M.rows.push(row); return row;
@@ -6219,6 +6225,73 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1) {
 // eine volle Reihe Buchstaben (wie auf einer echten Tastatur, nur breiter)
 const KEY_LETTERS = 'QWERTZUIOPASDFGHJKLYXCVBNM';
 const alphaKeys = n => { const o = Math.floor(Math.random() * KEY_LETTERS.length); return Array.from({ length: n }, (_, i) => [1, KEY_LETTERS[(o + i) % KEY_LETTERS.length], 'a']); };
+// ---------- Parcours: jede Welt hat 12 feste Etappen ----------
+// Hindernisse: Hürden, Wände mit Durchgang, Sprung-Tasten (grün), schmale Wege und Inseln über heißen Tasten (rot).
+// Heiße Taste berühren = zurück zum Start der Etappe. Echte Löcher gibt es nicht.
+// Tempo-Sprünge: lange heiße Strecken schafft man erst mit genug Tempo (jede Taste = +1 Tempo).
+const KEY_STAGES = 12, KEY_WORLD_PRICE = [0, 8000, 25000, 60000, 120000, 250000];
+const keyRng = seed => { let x = seed % 2147483646 + 1; return () => (x = x * 16807 % 2147483647) / 2147483647; };
+const tempoMul = steps => Math.min(2.6, 1 + 0.55 * Math.log10(1 + steps / 40));
+const tempoFor = mul => mul <= 1 ? 0 : Math.ceil(40 * (Math.pow(10, (mul - 1) / 0.55) - 1));
+function keyStagePlan(w, s) {
+  const r = keyRng(7 + w * 977 + s * 131), d = Math.min(1, (w * KEY_STAGES + s) / (KEY_WORLDS.length * KEY_STAGES - 1)), N = KEY_W, S = keySet();
+  const rows = [], wallC = S.mod[1][0], barC = S.accent[0], full = N * KU;
+  const row = (keys, o = {}) => rows.push(Object.assign({ keys }, o)), plain = (o) => row(alphaKeys(N), o);
+  const hot = safe => Array.from({ length: N }, (_, i) => safe.includes(i) ? [1, KEY_LETTERS[(i * 7 + s * 3 + rows.length) % 26], 'a'] : [1, '!', 'h']);
+  const arch = (text, bg, fg) => [{ x: -full / 2 + 0.35, w: 0.5, h: 6.2, d: 0.5, col: wallC }, { x: full / 2 - 0.35, w: 0.5, h: 6.2, d: 0.5, col: wallC }, { sign: text, y: 5.6, sw: Math.min(full - 1.4, 8), bg, fg }];
+  // Start der Etappe = Checkpoint
+  row(Array.from({ length: N }, () => [1, '', 'c']), { cp: s, extras: arch(s ? 'ETAPPE ' + (s + 1) : 'WELT ' + (w + 1) + ' · LOS!', '#2bb673', '#fffdf6') });
+  plain(); plain({ gold: true });
+  const pool = ['hurdle', 'walls', 'bridge'];
+  if (s >= 1 || w) pool.push('islands');
+  if (s >= 2 || w) pool.push('spring');
+  if (s >= 4 || w) pool.push('walls', 'bridge', 'islands');
+  const n = 2 + Math.floor(d * 2.5 + s / 5);
+  let last = '';
+  for (let i = 0; i < n; i++) {
+    let t = pool[Math.floor(r() * pool.length)]; if (t === last) t = pool[Math.floor(r() * pool.length)]; last = t;
+    if (t === 'hurdle') {
+      const k = 1 + Math.floor(r() * 2 + d * 2);
+      for (let j = 0; j < k; j++) { plain({ extras: [{ x: 0, w: full, h: 0.9 + d * 0.6 + r() * 0.2, d: 0.7, col: barC }] }); plain(); }
+    } else if (t === 'walls') {
+      const k = 2 + Math.floor(r() * 2 + d * 2), gw = d > 0.5 ? 1 : 2;
+      for (let j = 0; j < k; j++) {
+        const gi = Math.floor(r() * (N - gw + 1)), rg = N - gi - gw, ex = [];
+        if (gi > 0) ex.push({ x: -full / 2 + gi * KU / 2, w: gi * KU, h: 3.4, d: 0.8, col: wallC });
+        if (rg > 0) ex.push({ x: full / 2 - rg * KU / 2, w: rg * KU, h: 3.4, d: 0.8, col: wallC });
+        plain({ extras: ex }); plain();
+      }
+    } else if (t === 'bridge') {
+      const k = 4 + Math.floor(d * 6 + r() * 3), wd = d < 0.35 ? 2 : 1; let p = Math.floor((N - wd) / 2);
+      for (let j = 0; j < k; j++) { p = Math.max(0, Math.min(N - wd, p + Math.floor(r() * 3) - 1)); row(hot(Array.from({ length: wd }, (_, q) => p + q))); }
+      plain();
+    } else if (t === 'islands') {
+      const k = 3 + Math.floor(d * 3 + r() * 2), gap = d > 0.6 ? 2 : 1; let p = Math.floor(r() * (N - 1));
+      for (let j = 0; j < k; j++) {
+        for (let q = 0; q < gap; q++) row(hot([]));
+        p = Math.max(0, Math.min(N - 2, p + (gap > 1 ? Math.floor(r() * 3) - 1 : Math.floor(r() * 5) - 2))); row(hot([p, p + 1]));
+      }
+      plain();
+    } else if (t === 'spring') {
+      const c = Math.floor(N / 2);
+      row(Array.from({ length: N }, (_, i) => Math.abs(i - c) <= 1 ? [1, '^', 'b'] : [1, KEY_LETTERS[(i * 5 + s) % 26], 'a']));
+      plain({ extras: [{ x: 0, w: full, h: 4.2 + d, d: 1.2, col: wallC }] }); plain();
+    }
+  }
+  // Tempo-Sprung am Ende jeder dritten Etappe
+  if (s % 3 === 2) {
+    const c = Math.min(5, 1 + Math.round(d * 4.5 + (s === KEY_STAGES - 1 ? 0.5 : 0)));
+    const need = (c * (KU + 0.04) + 0.8) / (SPEED * 0.7 * 0.85), tp = tempoFor(need);
+    plain({ extras: tp > 0 ? [{ sign: 'TEMPO ' + tp + ' NÖTIG', y: 4.6, sw: 8, bg: '#ff4a2b', fg: '#fffdf6' }] : [] });
+    for (let j = 0; j < c; j++) row(hot([]));
+  }
+  plain();
+  if (s === KEY_STAGES - 1) {
+    row(Array.from({ length: N }, () => [1, '', 'g']), { finish: true, extras: arch('ZIEL!', '#ffd23f', '#5a3a00') });
+    plain({ extras: [{ x: 0, w: full, h: 8, d: 0.8, col: wallC }] });
+  }
+  return rows;
+}
 // ---------- Spielstand von Tasten-Rausch (bleibt gespeichert) ----------
 // bal = Punkte zum Ausgeben, total = alle jemals gesammelten Punkte (machen dich schneller)
 const KEY_SHOP_SOUNDS = [
@@ -6240,7 +6313,8 @@ function keyState() {
   if (keyState.s) return keyState.s;
   let d = store.get('klotzwelt-tastenrausch', null);
   if (!d) { const old = store.get('klotzwelt-tasten', null); d = old && (old.bal != null || old.own) ? old : {}; } // alten Spielstand übernehmen
-  const s = { bal: Math.max(0, Math.round(d.bal || 0)), total: Math.max(0, Math.round(d.total || 0)), best: d.best || 0, snd: d.snd || keySound || 'thock', set: d.set || 'klassik', own: { snd: Array.isArray(d.own && d.own.snd) ? d.own.snd : ['thock'], set: Array.isArray(d.own && d.own.set) ? d.own.set : ['klassik'] } };
+  const s = { bal: Math.max(0, Math.round(d.bal || 0)), total: Math.max(0, Math.round(d.total || 0)), steps: Math.max(0, Math.round(d.steps != null ? d.steps : (d.total || 0) / 10)), world: d.world || 0, beat: Array.isArray(d.beat) ? d.beat : [], best: d.best || 0, snd: d.snd || keySound || 'thock', set: d.set || 'klassik', own: { snd: Array.isArray(d.own && d.own.snd) ? d.own.snd : ['thock'], set: Array.isArray(d.own && d.own.set) ? d.own.set : ['klassik'], world: Array.isArray(d.own && d.own.world) ? d.own.world : [0] } };
+  if (!s.own.world.includes(0)) s.own.world.push(0); if (!s.own.world.includes(s.world)) s.world = 0;
   if (!s.own.snd.includes('thock')) s.own.snd.push('thock'); if (!s.own.set.includes('klassik')) s.own.set.push('klassik');
   if (!s.own.snd.includes(s.snd)) s.snd = 'thock'; if (!s.own.set.includes(s.set)) s.set = 'klassik';
   keySound = s.snd; return (keyState.s = s);
@@ -6248,7 +6322,7 @@ function keyState() {
 function keySave() { const s = keyState(); store.set('klotzwelt-tastenrausch', s); keySound = s.snd; }
 const keySet = () => KEY_SETS.find(x => x.id === keyState().set) || KEY_SETS[0];
 // Tempo: je mehr Punkte du insgesamt gesammelt hast, desto schneller (bis gut das Doppelte)
-const keySpeed = () => Math.min(2.1, 1 + 0.5 * Math.log10(1 + keyState().total / 300));
+const keySpeed = () => tempoMul(keyState().steps); // Tempo: jede Taste +1
 function keyPoints(n, at) {
   const s = keyState(); s.bal += n; s.total += n; keySave.t = (keySave.t || 0) + 1; if (keySave.t % 8 === 0) keySave();
   if (at) floatPts('+' + n, at);
@@ -6327,28 +6401,51 @@ function keyLobby(M) {
 Object.assign(MINI, {
   keys: {
     name: 'Tasten-Rausch', prev: [[0, 12, 42], [0, 0, 10]], color: '#dfe9ff', solo: true,
-    desc: 'Lauf und spring über riesige Tastaturen mit bunten Keycaps! Jede Taste klickt unter deinen Füßen und bringt Punkte. Mit Punkten wirst du schneller und kaufst im Tasten-Shop neue Klänge und Keycap-Farben. Auf dem Laufband kannst du Punkte erlaufen.',
+    desc: 'Parcours über riesige Tastaturen! Jede Taste klickt, bringt Punkte und +1 Tempo. Spring über Hürden, find den Durchgang in Wänden, nimm die grünen Sprung-Tasten und tritt nie auf rote heiße Tasten. Jede Welt hat 12 Etappen mit Checkpoints. Lange Sprünge schaffst du erst mit genug Tempo: auf dem Laufband trainieren! Geschaffte Welten schalten im Shop die nächste frei.',
     hint: () => isTouch ? 'Joystick laufen · Sprung-Knopf springen · Shop: am Stand oder Knopf „Shop“' : 'WASD laufen · Leertaste springen · K: Shop',
     build() {
       clearWorld(); setAtmosphere('day'); keyState();
-      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 52, decoZ: 0, genZ: 0, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, streak: 0, worldNow: 0, boost: 0, safe: new V3(0, 0, 10), stepT: 0, shopNear: false };
+      const st = keyState();
+      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 52, decoZ: 0, genZ: 0, genY: 0, genX: 0, genWorld: st.world, world: st.world, segN: 0, dist: 0, streak: 0, worldNow: 0, boost: 0, safe: new V3(0, 0, 10), stepT: 0, shopNear: false,
+        queue: [], planStage: 0, stageZ: {}, cp: 0, goldStage: 1 + Math.floor(Math.random() * (KEY_STAGES - 1)), goldTaken: false, finished: false, back: null, failReq: false };
       mg = M;
       keyLobby(M);
-      MINI.keys.newCourse();
+      MINI.keys.newCourse(0);
       setSpawn(0, 0, 25);
       return M;
     },
-    // Strecke (neu) aufbauen: beim Start und jedes Mal, wenn man runterfällt
-    newCourse() {
+    // Strecke ab einer Etappe (neu) aufbauen: beim Start und wenn man zurück zum Checkpoint muss
+    newCourse(stage = 0) {
       const M = mg;
       for (const rw of M.rows) MINI.keys.removeRow(rw); M.rows = [];
       for (const c of M.coins) world.remove(c.m); M.coins = [];
       for (const d of M.decos) world.remove(d.g); M.decos = [];
       for (const h of M.halls) world.remove(h.g); M.halls = [];
-      Object.assign(M, { genZ: LOBBY.z0 - 0.02, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, worldNow: 0, hallZ: 52, decoZ: 0 });
-      M.safe.set(0, 0, 25);
-      MINI.keys.applyWorld(0);
-      for (let i = 0; i < 12; i++) MINI.keys.segment();
+      if (M.back) { const i = solids.indexOf(M.back); if (i >= 0) solids.splice(i, 1); world.remove(M.back.mesh); M.back = null; }
+      if (!(stage > 0 && M.stageZ[stage] != null)) stage = 0;
+      const z0 = stage ? M.stageZ[stage] : LOBBY.z0 - 0.02;
+      Object.assign(M, { genZ: z0, genWorld: M.world, queue: [], planStage: stage, hallZ: stage ? z0 + 34 : 52 });
+      if (stage) { // Wand hinter dem Checkpoint, damit man nicht nach hinten runterfällt
+        const S = keySet(), w = KEY_W * KU + 2.6, b = new THREE.Mesh(boxGeo(w, 8, 1), tc(new THREE.Color(S.case).multiplyScalar(0.72).getHex()));
+        b.position.set(0, 2.9, z0 + 0.5); world.add(b);
+        M.back = { mesh: b, kind: 'solid', w, h: 8, d: 1, box: new THREE.Box3() }; updateBox(M.back); solids.push(M.back);
+      }
+      MINI.keys.applyWorld(M.world);
+      for (let i = 0; i < 30; i++) MINI.keys.segment();
+    },
+    // zurück zum letzten Checkpoint (heiße Taste oder runtergefallen)
+    fail(msg) {
+      const M = mg, s = M.cp; M.failReq = false; M.streak = 0; M.boost = 0; keySave();
+      toast(msg + (s ? ' Zurück zu Etappe ' + (s + 1) : ' Zurück zum Start')); beep('whoosh');
+      MINI.keys.newCourse(s);
+      const z = s ? M.stageZ[s] - KU / 2 : LOBBY.z0 - KU / 2;
+      P.pos.set(0, 0.5, z); P.vel.set(0, 0, 0); P.facing = Math.PI; cam.yaw = 0;
+    },
+    // Welt geschafft oder neue Welt gewählt: zurück in die Start-Halle
+    toLobby() {
+      const M = mg; M.cp = 0; M.finished = false; M.goldTaken = false; M.goldStage = 1 + Math.floor(Math.random() * (KEY_STAGES - 1)); M.stageZ = {};
+      M.world = keyState().world; MINI.keys.newCourse(0);
+      P.pos.set(0, 0.5, 25); P.vel.set(0, 0, 0); P.facing = Math.PI; cam.yaw = 0;
     },
     applyWorld(i) {
       const W = KEY_WORLDS[i % KEY_WORLDS.length], bg = new THREE.Color(W.case).lerp(new THREE.Color(W.sky), W.night ? 0.25 : 0.45);
@@ -6356,27 +6453,19 @@ Object.assign(MINI, {
       hemi.intensity = W.night ? 0.7 : 0.8; sun.intensity = W.night ? 0.5 : 0.7; flash.intensity = 0; glowL.intensity = 0;
     },
     segment() {
-      // Die Strecke ist eine einzige, lange, breite Tastatur: Reihe an Reihe, ohne Lücken, ohne Stufen.
-      const M = mg, r = Math.random;
-      const put = (keys, type = 'normal') => { M.genZ -= 0.04; const rw = keyRow(M, 0, 0, M.genZ - KU / 2, keys, type); M.genZ -= KU; return rw; };
-      const coin = () => M.coins.push(mgCoin((Math.floor(r() * KEY_W) - (KEY_W - 1) / 2) * KU, 1.4, M.genZ + KU / 2));
-      const lets = n => alphaKeys(n);
-      if (-M.genZ > (M.genWorld + 1) * KEY_WORLD_LEN) {
-        M.genWorld++;
-        const gr = put([[2, 'SHIFT', 'm'], [7, 'WELT ' + (M.genWorld + 1), 'x'], [2, 'SHIFT', 'm']]); gr.gate = M.genWorld;
-        return;
+      const M = mg;
+      if (!M.queue.length) {
+        if (M.planStage >= KEY_STAGES) return false;
+        const st = M.planStage; M.stageZ[st] = M.genZ;
+        M.queue = keyStagePlan(M.world, st).map(q => Object.assign(q, { stage: st })); M.planStage++;
       }
-      const kinds = ['alpha', 'alpha', 'alpha', 'alpha', 'num', 'space', 'mods', 'shift', 'fkeys', 'boost'];
-      const t = M.segN < 2 ? 'alpha' : kinds[Math.floor(r() * kinds.length)];
-      M.segN++;
-      if (t === 'alpha') { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { put(lets(KEY_W)); if (r() < 0.35) coin(); } }
-      else if (t === 'num') put([[1, '^', 'm'], ...'1234567890'.split('').map(c => [1, c, 'a'])]);
-      else if (t === 'space') put([[1.25, 'STRG', 'm'], [1.25, 'ALT', 'm'], [6, 'SPACE', 'm'], [1.25, 'ALT', 'm'], [1.25, 'STRG', 'm']]);
-      else if (t === 'mods') put([[1.5, 'TAB', 'm'], ...lets(8), [1.5, 'ENTER', 'x']]);
-      else if (t === 'shift') put([[2, 'SHIFT', 'm'], ...lets(7), [2, 'SHIFT', 'm']]);
-      else if (t === 'fkeys') put([[1, 'ESC', 'x'], ...Array.from({ length: 10 }, (_, i) => [1, 'F' + (i + 1), 'm'])]);
-      else if (t === 'boost') { put([...lets(3), [1.5, '>>', 'x'], ...lets(2), [1.5, '>>', 'x'], ...lets(3)], 'boost'); put(lets(KEY_W)); }
+      const q = M.queue.shift(); let keys = q.keys;
+      if (q.gold && q.stage === M.goldStage && !M.goldTaken) { keys = keys.slice(); keys[Math.floor(Math.random() * keys.length)] = [1, 'GOLD', 'g']; }
+      M.genZ -= 0.04; const rw = keyRow(M, 0, 0, M.genZ - KU / 2, keys, 'normal', 1, q.extras); M.genZ -= KU;
+      rw.cp = q.cp; rw.finish = q.finish; rw.stage = q.stage;
+      if (!q.extras && !q.cp && !keys.some(k => k[2] === 'h') && Math.random() < 0.15) M.coins.push(mgCoin((Math.floor(Math.random() * KEY_W) - (KEY_W - 1) / 2) * KU, 1.4, rw.z));
       while (M.hallZ > M.genZ - 60) { keyHall(M, M.hallZ); M.hallZ -= HALL_LEN; }
+      return true;
     },
     removeRow(rw) { for (const o of [...rw.keys.map(k => k.s), ...rw.walls]) { const i = solids.indexOf(o); if (i >= 0) solids.splice(i, 1); } for (const im of rw.inst) im.dispose(); world.remove(rw.g); },
     update(dt) {
@@ -6384,7 +6473,7 @@ Object.assign(MINI, {
       if (live) { game.time += dt; keyAudioSession(true); }
       M.boost = Math.max(0, M.boost - dt);
       runMul = keySpeed() + (M.boost > 0 ? 0.4 : 0);
-      while (M.genZ > P.pos.z - 80) MINI.keys.segment();
+      while (M.genZ > P.pos.z - 80 && MINI.keys.segment());
       for (let i = M.rows.length - 1; i >= 0; i--) { const rw = M.rows[i]; if (rw.z > P.pos.z + 28) { MINI.keys.removeRow(rw); M.rows.splice(i, 1); } }
       for (let i = M.coins.length - 1; i >= 0; i--) { const c = M.coins[i]; if (c.z > P.pos.z + 35) { world.remove(c.m); M.coins.splice(i, 1); } }
       for (let i = M.decos.length - 1; i >= 0; i--) { const d = M.decos[i]; if (d.z > P.pos.z + 70) { world.remove(d.g); M.decos.splice(i, 1); } }
@@ -6398,7 +6487,7 @@ Object.assign(MINI, {
       runInPlace = live && P.onGround && P.pos.y < 0.4 && Math.abs(P.pos.x - L.bx) < L.bw / 2 && Math.abs(P.pos.z - L.bz) < L.bl / 2;
       if (runInPlace) {
         if (Math.hypot(P.vel.x, P.vel.z) < 1) { let d0 = 0 - P.facing; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); P.facing += d0 * Math.min(1, dt * 10); }
-        if ((M.stepT -= dt) <= 0) { M.stepT = 0.36; keyClick(st.snd); keyPoints(3, new V3(P.pos.x, P.pos.y + 2.4, P.pos.z)); }
+        if ((M.stepT -= dt) <= 0) { M.stepT = 0.36; st.steps++; keyClick(st.snd); keyPoints(3, new V3(P.pos.x, P.pos.y + 2.4, P.pos.z)); }
       }
       // Shop-Stand: hinlaufen öffnet den Shop
       const near = live && Math.hypot(P.pos.x - L.shop.x, P.pos.z - L.shop.z) < 2.6;
@@ -6416,11 +6505,19 @@ Object.assign(MINI, {
           const s = k.s, on = live && P.onGround && P.ground === s;
           if (on && !k.pressed) {
             k.pressed = true; keyClick(st.snd, k.space ? 3 : k.wu);
-            if (!k.counted) {
-              // Punkte pro Taste: 10, mit jeder Serie von 5 Tasten ohne Sturz +2 (bis 40), Turbo doppelt
-              k.counted = true; M.streak++;
-              const pts = Math.min(40, 10 + Math.floor(M.streak / 5) * 2) * (M.boost > 0 ? 2 : 1);
+            if (k.hot) { if (live) M.failReq = true; }
+            else if (!k.counted) {
+              // jede Taste: +1 Tempo und Punkte (10, mit jeder Serie von 5 Tasten +2, bis 40; spätere Welten bringen mehr)
+              k.counted = true; M.streak++; st.steps++;
+              const pts = Math.round(Math.min(40, 10 + Math.floor(M.streak / 5) * 2) * (1 + M.world * 0.5));
               keyPoints(pts, new V3(rx + k.kx, ry + 1.4, rw.z));
+            }
+            if (k.gold && !M.goldTaken && live) { M.goldTaken = true; const g = 1500 * (M.world + 1); keyPoints(g, new V3(rx + k.kx, ry + 2.4, rw.z)); toast('Goldene Taste! +' + g.toLocaleString('de-DE') + ' Punkte'); beep('coin'); earn(5); }
+            if (rw.cp != null && rw.cp > M.cp && live) { M.cp = rw.cp; const g = (100 + 40 * rw.cp) * (M.world + 1); keyPoints(g, new V3(rx, ry + 2.4, rw.z)); toast('Etappe ' + rw.cp + ' geschafft! Checkpoint gespeichert'); beep('check'); earn(2); }
+            if (rw.finish && !M.finished && live) {
+              M.finished = true; const g = 3000 * (M.world + 1); st.beat[M.world] = true; keyPoints(g, new V3(rx, ry + 2.4, rw.z)); keySave();
+              toast('Welt ' + (M.world + 1) + ' geschafft! +' + g.toLocaleString('de-DE') + (M.world + 1 < KEY_WORLDS.length ? ' · Nächste Welt im Shop freischalten' : '')); beep('check'); earn(25);
+              setTimeout(() => { if (mode === 'keys' && mg === M) MINI.keys.toLobby(); }, 2200);
             }
             if (k.boost) { M.boost = 2.5; toast('Turbo!'); beep('coin'); }
             if (rw.type === 'fall' && rw.t < 0) rw.t = 0.45;
@@ -6437,14 +6534,11 @@ Object.assign(MINI, {
         const d = Math.max(0, LOBBY.z0 - P.pos.z); if (d > M.dist) M.dist = d;
         if (M.dist > st.best) { st.best = M.dist; }
         // runtergefallen: nicht verloren, einfach zurück zum Start (Punkte bleiben)
-        if (P.pos.y < -16) {
-          if (M.dist > 30) toast('Zurück zum Start! ' + Math.floor(M.dist) + ' m geschafft'); else toast('Zurück zum Start!');
-          beep('whoosh'); M.streak = 0; M.boost = 0; keySave();
-          MINI.keys.newCourse(); P.pos.set(0, 0.5, 25); P.vel.set(0, 0, 0); P.facing = Math.PI; cam.yaw = 0;
-        }
+        if (P.pos.y < -16) MINI.keys.fail('Runtergefallen!');
+        else if (M.failReq) MINI.keys.fail('Heiße Taste!');
       }
     },
-    stats: () => { const st = keyState(); return pill('Punkte', st.bal.toLocaleString('de-DE')) + pill('Tempo', 'x' + runMul.toFixed(2)) + pill('Strecke', Math.floor(mg.dist) + ' m') + pill('Rekord', Math.floor(st.best) + ' m') + (mg.streak >= 5 ? pill('Serie', mg.streak) : ''); }
+    stats: () => { const st = keyState(); return pill('Punkte', st.bal.toLocaleString('de-DE')) + pill('Tempo', st.steps.toLocaleString('de-DE')) + pill('Welt', mg.world + 1) + pill('Etappe', (mg.cp + 1) + '/' + KEY_STAGES) + (mg.streak >= 5 ? pill('Serie', mg.streak) : ''); }
   }
 });
 // ---------- Tasten-Shop ----------
@@ -6470,6 +6564,17 @@ function renderKeyShop() {
       const prev = `<div class="kbPrev" style="--case:${hexCss(S.case)}"><div>${kc(S.mod[0][0], S.mod[0][1], 'ESC', 1.4)}${['Q', 'W', 'E', 'R'].map((l, i) => kc(i === 2 ? S.alpha[1][0] : S.alpha[0][0], i === 2 ? S.alpha[1][1] : S.alpha[0][1], l)).join('')}</div><div>${kc(S.mod[1][0], S.mod[1][1], 'TAB', 1.2)}${['A', 'S', 'D'].map((l, i) => kc(i ? S.alpha[0][0] : S.alpha[1][0], i ? S.alpha[0][1] : S.alpha[1][1], l)).join('')}${kc(S.accent[0], S.accent[1], 'ENTER', 1.6)}</div></div>`;
       return `<div class="ksCard${active ? ' sel' : ''}">${prev}<b>${S.name}</b>${btn(owned, active, S.price, S.id, 'set')}</div>`;
     }).join('');
+  } else if (kshopTab === 'worlds') {
+    $('ksGrid').innerHTML = KEY_WORLDS.map((W, i) => {
+      const owned = st.own.world.includes(i), active = st.world === i, open = i === 0 || st.beat[i - 1], price = KEY_WORLD_PRICE[i] || 0;
+      const kc = (col, txt, label, w = 1) => `<span class="kc" style="--c:${hexCss(col)};--t:${txt};flex:${w}">${label}</span>`;
+      const prev = `<div class="kbPrev" style="--case:${hexCss(W.case)}"><div>${kc(W.mod[0][0], W.mod[0][1], 'ESC', 1.4)}${['Q', 'W', 'E', 'R'].map((l, j) => kc(j === 2 ? W.alpha[1][0] : W.alpha[0][0], j === 2 ? W.alpha[1][1] : W.alpha[0][1], l)).join('')}</div><div>${kc(W.mod[1][0], W.mod[1][1], 'TAB', 1.2)}${['A', 'S', 'D'].map((l, j) => kc(j ? W.alpha[0][0] : W.alpha[1][0], j ? W.alpha[0][1] : W.alpha[1][1], l)).join('')}${kc(W.accent[0], W.accent[1], 'ENTER', 1.6)}</div></div>`;
+      const b = active ? `<button class="btn ksBtn on" type="button" disabled>Ausgewählt</button>`
+        : owned ? `<button class="btn ksBtn" type="button" data-use="world|${i}">Spielen</button>`
+        : !open ? `<button class="btn ksBtn" type="button" disabled>Erst Welt ${i} schaffen</button>`
+        : `<button class="btn primary ksBtn" type="button" data-buy="world|${i}"${st.bal < price ? ' disabled' : ''}><i class="kp"></i>${price.toLocaleString('de-DE')}</button>`;
+      return `<div class="ksCard${active ? ' sel' : ''}">${prev}<b>Welt ${i + 1}: ${W.name}</b><span class="ksSub">${st.beat[i] ? 'geschafft' : KEY_STAGES + ' Etappen'}</span>${b}</div>`;
+    }).join('');
   } else {
     $('ksGrid').innerHTML = KEY_SHOP_SOUNDS.map(([id, name, sub, price]) => {
       const owned = st.own.snd.includes(id), active = st.snd === id;
@@ -6482,6 +6587,12 @@ $('kshop').addEventListener('click', e => {
   const st = keyState(), t = e.target.closest('button'); if (!t) return;
   if (t.dataset.tab) { kshopTab = t.dataset.tab; renderKeyShop(); return; }
   if (t.dataset.play) { keyPreviewSound(t.dataset.play); const w = t.querySelector('.wave'); if (w) { w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); } return; }
+  if (t.dataset.buy && t.dataset.buy.startsWith('world|')) {
+    const i = Number(t.dataset.buy.split('|')[1]), price = KEY_WORLD_PRICE[i];
+    if (st.bal < price || !(i === 0 || st.beat[i - 1])) return;
+    st.bal -= price; st.own.world.push(i); st.world = i; keySave(); beep('buy'); MINI.keys.setWorld(); return;
+  }
+  if (t.dataset.use && t.dataset.use.startsWith('world|')) { st.world = Number(t.dataset.use.split('|')[1]); keySave(); beep('equip'); MINI.keys.setWorld(); return; }
   if (t.dataset.buy) {
     const [kind, id] = t.dataset.buy.split('|'), price = kind === 'set' ? KEY_SETS.find(x => x.id === id).price : KEY_SHOP_SOUNDS.find(x => x[0] === id)[3];
     if (st.bal < price) return;
@@ -6494,7 +6605,8 @@ $('kshop').addEventListener('click', e => {
 });
 $('kshopShade').onclick = closeKeyShop;
 // neue Keycap-Farben gleich auf der Strecke zeigen: Strecke ab hier neu aufbauen
-MINI.keys.recolor = () => { const M = mg; if (!M) return; const z = P.pos.z; if (z > LOBBY.z0) { MINI.keys.newCourse(); } };
+MINI.keys.setWorld = () => { renderKeyShop(); if (!mg || mg.key !== 'keys') return; closeKeyShop(); MINI.keys.toLobby(); const W = KEY_WORLDS[mg.world]; toast('Welt ' + (mg.world + 1) + ': ' + W.name); };
+MINI.keys.recolor = () => { const M = mg; if (!M) return; MINI.keys.newCourse(M.cp); if (P.pos.z < LOBBY.z0) { const z = M.cp ? M.stageZ[M.cp] - KU / 2 : LOBBY.z0 - KU / 2; P.pos.set(0, 0.5, z); P.vel.set(0, 0, 0); } };
 addEventListener('keydown', e => { if (e.code === 'KeyK' && mode === 'keys' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { if ($('kshop').hidden) openKeyShop(); else closeKeyShop(); } if (e.code === 'Escape' && !$('kshop').hidden) closeKeyShop(); });
 $('keySndBtn').onclick = () => openKeyShop();
 // Fußball-Muster: 12 schwarze Fünfecke (wie ein echter Ball) auf weißem Grund, mit feinen Nähten
