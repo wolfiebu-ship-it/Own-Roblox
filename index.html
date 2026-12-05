@@ -2535,7 +2535,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.9';
+const BUILD = '2026-12-05.10';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -7340,7 +7340,8 @@ function fitTopBar() {
   const tr = $('topright'), st = $('stats'), ab = $('adminBar'), h = $('hint'), gc = $('goalCard');
   if (!tr || !st || mode === 'menu') { if (st) { st.style.top = ''; } return; }
   const pad = Math.max(14, parseFloat(getComputedStyle(tr).top) || 14), trR = rectOf(tr);
-  const free = innerWidth - trR.width - 40;
+  // echter freier Platz links neben den Knöpfen (am iPhone quer gibt es links und rechts einen Rand für die Kamera-Aussparung)
+  const free = Math.floor(trR.left - rectOf(st).left - 12);
   let y = trR.bottom + 8;
   if (free >= 240) { // breit: Anzeigen links neben den Knöpfen
     st.style.top = pad + 'px'; st.style.maxWidth = free + 'px';
