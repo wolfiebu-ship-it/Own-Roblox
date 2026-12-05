@@ -141,6 +141,8 @@ function cleanProfile(p) {
 }
 const roleOf = u => (D().users[u] && D().users[u].role) || null;
 const isAdminU = u => roleOf(u) === 'creator' || roleOf(u) === 'admin';
+// Bannen darf nur der Gründer und wem er die Bannerlaubnis gibt.
+const canBanU = u => !!u && (D().owner === u || !!(D().users[u] && D().users[u].banPerm));
 // Haupt-Erfinder = Rolle 'creator' (höchstens 10). Der Gründer (D().owner) darf als Einziger Haupt-Erfinder löschen.
 const MAX_MAIN = 10;
 const mainCount = () => Object.values(D().users).filter(x => x.role === 'creator').length;
@@ -151,12 +153,13 @@ function adminData() {
   const admins = Object.entries(D().users).filter(([, x]) => x.role).map(([u, x]) => ({ name: x.name, role: x.role, owner: D().owner === u }));
   const bans = {};
   for (const g of Object.keys(GAMES)) bans[g] = (D().bans[g] || []).map(b => ({ name: D().users[b.u] ? D().users[b.u].name : b.u, by: b.by, at: b.at, reason: b.reason || '' }));
-  return { t: 'adminData', admins, bans };
+  const banners = Object.values(D().users).filter(x => x.banPerm).map(x => x.name);
+  return { t: 'adminData', admins, bans, banners };
 }
-function pushAdmins() { for (const [u, c] of online) if (isAdminU(u)) send(c, adminData()); }
+function pushAdmins() { for (const [u, c] of online) if (isAdminU(u) || canBanU(u)) send(c, adminData()); }
 function meOf(u) {
   const usr = D().users[u];
-  return { name: usr.name, age: ageGroup(usr.year), years: new Date().getFullYear() - usr.year, role: usr.role || null, owner: D().owner === u, noOwner: !ownerOk(), bans: bansOf(u), banInfo: banInfoOf(u), mail: (usr.mail || []).filter(m => !m.read).map(m => m.text), profile: usr.profile };
+  return { name: usr.name, age: ageGroup(usr.year), years: new Date().getFullYear() - usr.year, role: usr.role || null, owner: D().owner === u, canBan: canBanU(u), noOwner: !ownerOk(), bans: bansOf(u), banInfo: banInfoOf(u), mail: (usr.mail || []).filter(m => !m.read).map(m => m.text), profile: usr.profile };
 }
 const lookOf = u => { const usr = D().users[u], p = usr.profile || {}; return { name: usr.name, role: usr.role || null, owner: D().owner === u, body: p.body, wear: p.wear, shape: p.shape, boardCustom: p.boardCustom || null }; };
 
@@ -215,6 +218,7 @@ function loginAs(c, u) {
   db.save();
   const usr = D().users[u];
   send(c, { t: 'auth', token, me: meOf(u) });
+  if (usr && usr.keysPending) { send(c, Object.assign({ t: 'keysGift' }, usr.keysPending)); delete usr.keysPending; db.save(); }
   pushSocial(u); pushFriends(u);
 }
 function logoutConn(c) {
@@ -420,7 +424,36 @@ function handle(c, m) {
       pushSocial(nu); pushFriends(nu); pushAdmins();
       return notice(c, '„' + oldName + '“ heißt jetzt „' + newName + '“.');
     }
-    case 'adminList': if (isAdminU(c.user)) send(c, adminData()); return;
+    case 'adminList': if (isAdminU(c.user) || canBanU(c.user)) send(c, adminData()); return;
+    case 'banPerm': {
+      // Nur der Gründer vergibt oder entzieht die Bannerlaubnis.
+      if (!D().owner || D().owner !== c.user) return err(c, 'Die Bannerlaubnis vergibt nur der Gründer.');
+      const t = low(m.name), other = users[t];
+      if (!other) return err(c, 'Diesen Spieler gibt es nicht.');
+      if (t === c.user) return err(c, 'Du darfst als Gründer sowieso bannen.');
+      const on = !!m.on;
+      if (on === !!other.banPerm) return notice(c, other.name + (on ? ' hat die Bannerlaubnis schon.' : ' hat keine Bannerlaubnis.'));
+      if (on) other.banPerm = true; else delete other.banPerm;
+      const txt = on ? 'Der Gründer hat dir die Bannerlaubnis gegeben. Bitte nutze sie fair!' : 'Der Gründer hat dir die Bannerlaubnis weggenommen.';
+      other.mail = (other.mail || []).slice(-20); other.mail.push({ text: txt, at: now(), read: false });
+      db.save();
+      const oc = online.get(t); if (oc) { send(oc, { t: 'me', me: meOf(t) }); notice(oc, txt); if (on) send(oc, adminData()); }
+      pushAdmins(); return notice(c, other.name + (on ? ' darf jetzt bannen.' : ' darf nicht mehr bannen.'));
+    }
+    case 'keysGive': {
+      // Nur der Gründer: Tasten-Rausch Speed und Siege (Shop-Münzen) geben oder wegnehmen.
+      if (!D().owner || D().owner !== c.user) return err(c, 'Das darf nur der Gründer.');
+      const t = low(m.name), other = users[t];
+      if (!other) return err(c, 'Diesen Spieler gibt es nicht.');
+      const sg = m.take ? -1 : 1;
+      const speed = Math.round(num(m.speed, 0, 1e9, 0)) * sg, wins = Math.round(num(m.wins, 0, 1e7, 0)) * sg;
+      if (!speed && !wins) return err(c, 'Gib eine Zahl ein.');
+      const oc = online.get(t);
+      if (oc) send(oc, { t: 'keysGift', speed, wins });
+      else { const pd = other.keysPending || { speed: 0, wins: 0 }; pd.speed += speed; pd.wins += wins; other.keysPending = pd; db.save(); }
+      const part = [speed ? Math.abs(speed) + ' Speed' : '', wins ? Math.abs(wins) + ' Siege' : ''].filter(Boolean).join(' und ');
+      return notice(c, other.name + (sg > 0 ? ' bekommt ' : ' verliert ') + part + (oc ? '.' : ' (beim nächsten Anmelden).'));
+    }
     case 'adminAdd': {
       if (!isAdminU(c.user)) return err(c, 'Das dürfen nur Admins.');
       const t = low(m.name), other = users[t];
@@ -452,7 +485,7 @@ function handle(c, m) {
       pushAdmins(); return notice(c, other.name + ' ist kein Admin mehr.');
     }
     case 'ban': {
-      if (roleOf(c.user) !== 'creator') return err(c, 'Bannen dürfen nur Haupt-Erfinder.');
+      if (!canBanU(c.user)) return err(c, 'Bannen darf nur der Gründer oder wer seine Bannerlaubnis hat.');
       const t = low(m.name), other = users[t], g = String(m.game);
       if (!other || !GAMES[g]) return err(c, 'Diesen Spieler gibt es nicht.');
       if (t === D().owner) return err(c, 'Den Gründer kann man nicht bannen.');
@@ -469,7 +502,7 @@ function handle(c, m) {
       pushAdmins(); return notice(c, other.name + ' wurde aus ' + GAMES[g] + ' gebannt.');
     }
     case 'unban': {
-      if (roleOf(c.user) !== 'creator') return err(c, 'Zurückholen dürfen nur Haupt-Erfinder.');
+      if (!canBanU(c.user)) return err(c, 'Zurückholen darf nur der Gründer oder wer seine Bannerlaubnis hat.');
       const t = low(m.name), g = String(m.game), list = D().bans[g] || [];
       if (!list.some(b => b.u === t)) return;
       D().bans[g] = list.filter(b => b.u !== t);

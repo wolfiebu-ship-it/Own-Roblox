@@ -1368,6 +1368,11 @@ const session = {
 };
 const isAdmin = () => !!session.role;
 const powers = { fly: false, hammer: false, build: false, god: !!store.get('klotzwelt-unsterblich', false) };
+// Bannen: nur der Gründer und wem er die Bannerlaubnis gibt (kommt vom Server)
+const canBan = () => !!(NET.me && (NET.me.canBan || NET.me.owner));
+// Flugtempo zum Einstellen (4 bis 60, normal 16)
+let flySpeed = Math.min(60, Math.max(4, Math.round(+store.get('klotzwelt-flugtempo', 16) || 16)));
+function setFlySpeed(v) { flySpeed = Math.min(60, Math.max(4, Math.round(v))); store.set('klotzwelt-flugtempo', flySpeed); if ($('flyVal')) $('flyVal').textContent = flySpeed; if ($('flyRange')) $('flyRange').value = flySpeed; const fb = $('flyTempoBtn'); if (fb) fb.textContent = 'Tempo ' + flySpeed; }
 // Unsterblich-Modus: nur für Haupt-Erfinder
 const isGod = () => typeof isMain === 'function' && isMain() && powers.god;
 let swing = 0;
@@ -2373,7 +2378,7 @@ function hammerMesh() {
 }
 function syncHammer() {
   const u = avatar.userData;
-  const want = isMain() && powers.hammer && ['obby', 'build', 'horror', 'skate'].includes(mode);
+  const want = canBan() && powers.hammer && ['obby', 'build', 'horror', 'skate'].includes(mode);
   if (want && !u.hammer) { u.hammer = hammerMesh(); u.armR.add(u.hammer); }
   else if (!want && u.hammer) { u.armR.remove(u.hammer); u.hammer = null; }
 }
@@ -2492,7 +2497,7 @@ const KEY_ACTIONS = [
   ['Mouse0', 'Linksklick: Schlagen · Schießen'], ['Mouse2', 'Rechtsklick: Blocken'],
   ['KeyJ', 'Schlagen · Schießen · Heelflip'], ['KeyK', 'Blocken'], ['KeyQ', 'Shove-it · Kamera links'],
   ['KeyE', 'Grab · Wheelie · Kamera rechts'], ['KeyC', 'Auto fliegen · Admin runter'],
-  ['KeyF', 'Admin: Fliegen · Frontflip (Skaten)'], ['KeyH', 'Haupt-Erfinder: Bann-Hammer'], ['KeyG', 'Hammer zuschlagen'], ['KeyL', 'Liste der Gebannten'],
+  ['KeyF', 'Admin: Fliegen · Frontflip (Skaten)'], ['KeyH', 'Mit Bannerlaubnis: Bann-Hammer'], ['KeyG', 'Hammer zuschlagen'], ['KeyL', 'Liste der Gebannten'],
   ['KeyN', 'Blaster-Arena: Waffen-Shop'], ['KeyT', 'Skaten: Anschieben'], ['KeyV', 'Skaten: Drop-In'], ['KeyU', 'Haupt-Erfinder: Unsterblich'], ['KeyB', 'Admin: Bauen'], ['KeyR', 'Backflip (Skaten) · Bauen: Werkzeug']
 ];
 let keyBinds = (() => { // nur echte Tastenbelegungen (früher lag hier versehentlich auch der Tasten-Rausch-Spielstand)
@@ -2530,7 +2535,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.8';
+const BUILD = '2026-12-05.9';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2569,10 +2574,14 @@ addEventListener('keydown', e0 => {
   if (isAdmin() && mode !== 'menu' && mode !== 'win') {
     if (e.code === 'KeyF') togglePower('fly');
     if (e.code === 'KeyU') togglePower('god');
+    if (e.code === 'KeyB' && mode === 'obby') togglePower('build');
+    if (powers.fly && (e.code === 'BracketRight' || e.code === 'NumpadAdd')) { setFlySpeed(flySpeed + 4); toast('Flugtempo ' + flySpeed); }
+    if (powers.fly && (e.code === 'Slash' || e.code === 'NumpadSubtract')) { setFlySpeed(flySpeed - 4); toast('Flugtempo ' + flySpeed); }
+  }
+  if (canBan() && mode !== 'menu' && mode !== 'win') {
     if (e.code === 'KeyH') togglePower('hammer');
     if (e.code === 'KeyG' && powers.hammer) hammerAction();
-    if (e.code === 'KeyL' && isMain()) { if ($('banPanel').hidden) openBanPanel(); else $('banPanel').hidden = true; }
-    if (e.code === 'KeyB' && mode === 'obby') togglePower('build');
+    if (e.code === 'KeyL') { if ($('banPanel').hidden) openBanPanel(); else $('banPanel').hidden = true; }
   }
   if (canBuild()) {
     const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9, Minus: 10, Equal: 11 }[e.code];
@@ -2627,7 +2636,7 @@ function endDrag(e) {
   if (mode === 'tag') { if (e.pointerType !== 'mouse') dashReq = true; return; }
   if (MINI[mode] && MINI[mode].click) { if (e.pointerType !== 'mouse') { tapPos = { x: e.clientX, y: e.clientY }; dashReq = true; } return; }
   if (mode === 'blaster') return;
-  if (isMain() && powers.hammer) { hammerAction(px, py); return; }
+  if (canBan() && powers.hammer) { hammerAction(px, py); return; }
   if (canBuild()) buildAction(px, py, d.button === 2 || e.shiftKey);
 }
 cv.addEventListener('pointerup', endDrag);
@@ -2718,7 +2727,7 @@ for (const id of ['jumpBtn', 'driftBtn']) {
   el.addEventListener('pointerdown', () => el.classList.add('down'));
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) el.addEventListener(ev, () => el.classList.remove('down'));
 }
-$('hitBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (isAdmin() && powers.hammer) hammerAction(); });
+$('hitBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (canBan() && powers.hammer) hammerAction(); });
 
 // ======================================================================
 // Startseite: Tabs, Avatar-Editor, Shop
@@ -2908,6 +2917,26 @@ function renderAdminTab() {
   const msg = NET.msg ? `<p class="small ${NET.msgBad ? 'err' : 'ok'}" id="aMsg">${esc(NET.msg)}</p>` : '<p class="small err" id="aMsg"></p>';
   if (!NET.open) { el.innerHTML = h + '<p class="small">Admins gibt es nur online auf eurer Klotzwelt-Website.</p>'; return; }
   if (!NET.me) { el.innerHTML = h + '<p class="small">Melde dich zuerst im Tab <b>Freunde</b> mit deinem Konto an.</p>'; return; }
+  const A = NET.admin || { admins: [], bans: {} }, creator = session.role === 'creator', founder = !!NET.me.owner;
+  const gameOpts = Object.entries(GAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  function banSect() { if (!canBan()) return ''; return `<div class="label">Spieler aus einem Spiel bannen</div>
+    <form id="fBan" class="sect">
+      <input id="bName" class="field" placeholder="Benutzername" autocomplete="off" aria-label="Benutzername">
+      <select id="bGame" class="field" aria-label="Spiel">${gameOpts}</select>
+      <input id="bWhy" class="field" maxlength="140" placeholder="Grund oder Nachricht (sieht der Spieler)" autocomplete="off" aria-label="Grund oder Nachricht">
+      <button class="btn danger" type="submit">Aus diesem Spiel bannen</button>
+    </form>
+    <p class="small">Ein Bann gilt nur für das eine Spiel. Alle anderen Spiele kann der Spieler weiter spielen.</p>
+    ${Object.entries(GAMES).map(([g, gname]) => {
+      const sv = (A.bans[g] || []).map(b => `<li><span>${esc(b.name)}${b.reason ? `<span class="small" style="display:block;color:var(--bad)">Grund: ${esc(b.reason)}</span>` : ''}</span> <button class="btn" data-sunban="${g}|${esc(b.name)}">Wieder reinholen</button></li>`);
+      const bt = (adminData.bans[g] || []).map((b, i) => `<li>${esc(b.name)} <span class="small">Testspieler</span> <button class="btn" data-unban="${g}|${i}">Wieder reinholen</button></li>`);
+      return `<div class="label">Gebannt aus ${gname}</div>` + (sv.length + bt.length ? `<ul class="adminList">${sv.join('')}${bt.join('')}</ul>` : '<p class="small">Niemand gebannt.</p>');
+    }).join('')}`; }
+  if (!isAdmin() && canBan()) {
+    // Spieler mit Bannerlaubnis (ohne Admin): nur Bannen
+    el.innerHTML = h + `<p class="small">Der Gründer hat dir die <b>Bannerlaubnis</b> gegeben. Im Spiel: Bann-Hammer mit Taste H (am Handy oben „Bann-Hammer“), Liste der Gebannten mit L. Bitte bann nur, wenn jemand wirklich unfair ist.</p>${msg}${banSect()}`;
+    bindBan(); if (!NET.admin) netSend({ t: 'adminList' }); return;
+  }
   if (!isAdmin()) {
     el.innerHTML = h + `<p class="small">Hast du den Erfinder-Code? Dann gib ihn hier ein.</p>
       <form id="fCreator" class="sect">
@@ -2919,20 +2948,21 @@ function renderAdminTab() {
     $('fCreator').onsubmit = e => { e.preventDefault(); netSend({ t: 'claimCreator', code: $('cCode').value }); $('cCode').value = ''; };
     return;
   }
-  const A = NET.admin || { admins: [], bans: {} }, creator = session.role === 'creator', founder = !!NET.me.owner;
-  const gameOpts = Object.entries(GAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   const roleName = a => a.owner ? 'Gründer' : a.role === 'creator' ? 'Haupt-Erfinder' : 'Admin';
   const canDel = a => a.name.toLowerCase() !== session.name.toLowerCase() && (a.role === 'admin' ? creator : founder && !a.owner);
   const row = (inner) => `<form class="row" style="justify-content:flex-start;flex-wrap:nowrap;gap:6px">${inner}</form>`;
   h += `<p class="row" style="justify-content:flex-start;gap:6px">${TICK}<b>${esc(session.name)}</b><span class="small">${founder ? 'Gründer · Haupt-Erfinder' : creator ? 'Haupt-Erfinder' : 'Admin'}</span></p>
     <div class="label">Deine Kräfte im Spiel</div>
     <ul class="powers">
-      <li><b>Fliegen</b> (Taste F): Leertaste hoch, C runter. Beim Fliegen kann dir nichts passieren.</li>
+      <li><b>Fliegen</b> (Taste F): Leertaste hoch, C runter. Beim Fliegen kann dir nichts passieren.
+        <div class="row" style="justify-content:flex-start;flex-wrap:nowrap;gap:8px;margin-top:4px"><span class="small">Flugtempo</span><input id="flyRange" type="range" min="4" max="60" step="1" value="${flySpeed}" aria-label="Flugtempo" style="flex:1;min-width:0"><b id="flyVal">${flySpeed}</b></div>
+        <span class="small">Auch beim Fliegen: Knöpfe „Langsamer“ und „Schneller“ oben${isTouch ? '' : ', oder Tasten + und -'}.</span></li>
       <li><b>Bauen</b> (Taste B): Klötze im Parcours setzen und entfernen.</li>
-      ${creator ? `<li><b>Bann-Hammer</b> (Taste H): Spieler anklicken oder G drücken (am Handy „Hau!“). Er fliegt aus diesem Spiel.</li>
-      <li><b>Gebannte</b> (Taste L): Im Spiel siehst du, wer aus diesem Spiel gebannt ist, und kannst ihn zurückholen.</li>
+      ${canBan() ? `<li><b>Bann-Hammer</b> (Taste H): Spieler anklicken oder G drücken (am Handy „Hau!“). Du kannst einen Grund oder eine Nachricht dazuschreiben.</li>
+      <li><b>Gebannte</b> (Taste L): Im Spiel siehst du, wer aus diesem Spiel gebannt ist, und kannst ihn zurückholen.</li>` : ''}
+      ${creator ? `
       <li><b>Hyperwagen</b> im Klotz-Rennen: Raketen-Turbo und Fliegen.</li>
-      <li><b>Unsterblich</b> (Taste U): Du kannst nicht sterben, nicht K.O. gehen und läufst durch Wände und alle Sachen hindurch. Gerade: <b>${powers.god ? 'an' : 'aus'}</b> <button type="button" class="btn" id="godBtn">${powers.god ? 'Ausschalten' : 'Einschalten'}</button></li>` : '<li><b>Hyperwagen</b> im Klotz-Rennen.</li><li>Bann-Hammer und Münzen gibt es nur für Haupt-Erfinder.</li>'}
+      <li><b>Unsterblich</b> (Taste U): Du kannst nicht sterben, nicht K.O. gehen und läufst durch Wände und alle Sachen hindurch. Gerade: <b>${powers.god ? 'an' : 'aus'}</b> <button type="button" class="btn" id="godBtn">${powers.god ? 'Ausschalten' : 'Einschalten'}</button></li>` : '<li><b>Hyperwagen</b> im Klotz-Rennen.</li><li>Münzen gibt es nur für Haupt-Erfinder. Bannen darf nur, wer vom Gründer die Bannerlaubnis hat.</li>'}
     </ul>
     ${msg}
     ${creator && NET.me.noOwner ? `<div class="label">Gründer werden</div>
@@ -2965,25 +2995,22 @@ function renderAdminTab() {
     <div class="label">Admin hinzufügen</div>
     <form id="fAddAdm" class="sect"><input id="nName" class="field" placeholder="Benutzername" aria-label="Benutzername" autocomplete="off">
       <div class="row" style="gap:6px"><button class="btn go" type="submit" data-main="0">Admin hinzufügen</button>${creator ? '<button class="btn primary" type="submit" data-main="1">Als Haupt-Erfinder</button>' : ''}</div></form>
-    ${creator ? `<p class="small">Haupt-Erfinder: höchstens ${10} · gerade ${A.admins.filter(a => a.role === 'creator').length}. Sie haben Bann-Hammer und Münzen, normale Admins nicht.</p>
+    ${creator ? `<p class="small">Haupt-Erfinder: höchstens ${10} · gerade ${A.admins.filter(a => a.role === 'creator').length}. Sie haben Münzen und Unsterblich. Bannen darf nur, wer die Bannerlaubnis hat.</p>
     <div class="label">Admin löschen</div>
     ${row('<input id="dName" class="field" placeholder="Benutzername" aria-label="Benutzername, der gelöscht wird" autocomplete="off" style="min-width:0"><button class="btn primary" type="submit">Löschen</button>').replace('<form ', '<form id="fDelAdm" ')}
     <p class="small">${founder ? 'Du kannst Admins und Haupt-Erfinder löschen.' : 'Du kannst Admins löschen. Haupt-Erfinder löschen kann nur der Gründer.'}</p>` : ''}
     <div class="label">Admins</div>
     <ul class="adminList">${A.admins.map(a => `<li><span>${TICK} ${esc(a.name)}</span> <span class="small">${roleName(a)}</span>${canDel(a) ? ` <button class="btn" data-remove="${esc(a.name)}">Löschen</button>` : ''}</li>`).join('')}</ul>
-    ${creator ? `<div class="label">Spieler aus einem Spiel bannen</div>
-    <form id="fBan" class="sect">
-      <input id="bName" class="field" placeholder="Benutzername" autocomplete="off" aria-label="Benutzername">
-      <select id="bGame" class="field" aria-label="Spiel">${gameOpts}</select>
-      <input id="bWhy" class="field" maxlength="140" placeholder="Grund (wird dem Spieler angezeigt)" autocomplete="off" aria-label="Grund">
-      <button class="btn danger" type="submit">Aus diesem Spiel bannen</button>
-    </form>
-    <p class="small">Ein Bann gilt nur für das eine Spiel. Alle anderen Spiele kann der Spieler weiter spielen.</p>
-    ${Object.entries(GAMES).map(([g, gname]) => {
-      const sv = (A.bans[g] || []).map(b => `<li><span>${esc(b.name)}${b.reason ? `<span class="small" style="display:block;color:var(--bad)">Grund: ${esc(b.reason)}</span>` : ''}</span> <button class="btn" data-sunban="${g}|${esc(b.name)}">Wieder reinholen</button></li>`);
-      const bt = (adminData.bans[g] || []).map((b, i) => `<li>${esc(b.name)} <span class="small">Testspieler</span> <button class="btn" data-unban="${g}|${i}">Wieder reinholen</button></li>`);
-      return `<div class="label">Gebannt aus ${gname}</div>` + (sv.length + bt.length ? `<ul class="adminList">${sv.join('')}${bt.join('')}</ul>` : '<p class="small">Niemand gebannt.</p>');
-    }).join('')}` : ''}`;
+${banSect()}
+    ${founder ? `<div class="label">Tasten-Rausch: Speed und Siege (nur Gründer)</div>
+    <form id="fKeys" class="sect"><input id="kgName" class="field" placeholder="Benutzername" aria-label="Benutzername" autocomplete="off">
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><input id="kgSpeed" class="field" inputmode="numeric" placeholder="Speed" aria-label="Speed" autocomplete="off" style="min-width:0;flex:1"><input id="kgWins" class="field" inputmode="numeric" placeholder="Siege (Shop)" aria-label="Siege" autocomplete="off" style="min-width:0;flex:1"></div>
+      <div class="row" style="gap:6px"><button class="btn go" type="submit" data-take="0">Geben</button><button class="btn primary" type="submit" data-take="1">Wegnehmen</button></div></form>
+    <p class="small">Siege sind die Münzen für den Tasten-Rausch-Shop. Ist der Spieler offline, bekommt er es beim nächsten Anmelden.</p>
+    <div class="label">Bannerlaubnis (nur Gründer)</div>
+    ${row('<input id="bpName" class="field" placeholder="Benutzername" aria-label="Benutzername für Bannerlaubnis" autocomplete="off" style="min-width:0"><button class="btn go" type="submit" data-on="1">Geben</button><button class="btn" type="submit" data-on="0">Wegnehmen</button>').replace('<form ', '<form id="fBanPerm" ')}
+    <p class="small">Nur du und die Spieler hier dürfen bannen. Sie bekommen den Bann-Hammer (Taste H) und können einen Grund dazuschreiben.</p>
+    ${(A.banners || []).length ? `<ul class="adminList">${A.banners.map(n => `<li><span>${esc(n)}</span> <button class="btn" data-bpoff="${esc(n)}">Wegnehmen</button></li>`).join('')}</ul>` : '<p class="small">Noch niemand hat die Bannerlaubnis.</p>'}` : ''}`;
   el.innerHTML = h;
   // welcher Knopf wurde gedrückt?
   const which = e => (e.submitter && e.submitter.dataset) || {};
@@ -2999,11 +3026,20 @@ function renderAdminTab() {
   if ($('fRename')) $('fRename').onsubmit = e => { e.preventDefault(); const o = $('rOld').value.trim(), n = $('rNew').value.trim(); if (!o || !n) { NET.msg = 'Gib den jetzigen und den neuen Namen ein.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'renameUser', name: o, newName: n }); $('rOld').value = ''; $('rNew').value = ''; };
   if ($('fOwner')) $('fOwner').onsubmit = e => { e.preventDefault(); netSend({ t: 'claimCreator', code: $('oCode').value }); $('oCode').value = ''; };
   if ($('fDelAdm')) $('fDelAdm').onsubmit = e => { e.preventDefault(); const n = $('dName').value.trim(); if (n) { netSend({ t: 'adminRemove', name: n }); $('dName').value = ''; } };
-  if ($('fBan')) $('fBan').onsubmit = e => { e.preventDefault(); const n = $('bName').value.trim(); if (n) { netSend({ t: 'ban', name: n, game: $('bGame').value, reason: $('bWhy').value.trim() }); $('bWhy').value = ''; } };
   el.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => netSend({ t: 'adminRemove', name: b.dataset.remove }));
+  bindBan();
+  const which2 = e => (e.submitter && e.submitter.dataset) || {};
+  if ($('fBanPerm')) $('fBanPerm').onsubmit = e => { e.preventDefault(); const n = $('bpName').value.trim(); if (n) { netSend({ t: 'banPerm', name: n, on: which2(e).on !== '0' }); $('bpName').value = ''; } };
+  el.querySelectorAll('[data-bpoff]').forEach(b => b.onclick = () => netSend({ t: 'banPerm', name: b.dataset.bpoff, on: false }));
+  if ($('fKeys')) $('fKeys').onsubmit = e => { e.preventDefault(); const n = $('kgName').value.trim(), sp = Math.round(Number($('kgSpeed').value) || 0), wn = Math.round(Number($('kgWins').value) || 0); if (!n || !(sp > 0 || wn > 0)) { NET.msg = 'Gib einen Namen und Speed oder Siege ein.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'keysGive', name: n, speed: Math.max(0, sp), wins: Math.max(0, wn), take: which2(e).take === '1' }); $('kgSpeed').value = ''; $('kgWins').value = ''; };
+  if ($('flyRange')) $('flyRange').oninput = () => setFlySpeed(+$('flyRange').value);
+  if (!NET.admin) netSend({ t: 'adminList' });
+}
+function bindBan() {
+  const el = $('tab-admin');
+  if ($('fBan')) $('fBan').onsubmit = e => { e.preventDefault(); const n = $('bName').value.trim(); if (n) { netSend({ t: 'ban', name: n, game: $('bGame').value, reason: $('bWhy').value.trim() }); $('bWhy').value = ''; } };
   el.querySelectorAll('[data-sunban]').forEach(b => b.onclick = () => { const [g, n] = b.dataset.sunban.split('|'); netSend({ t: 'unban', name: n, game: g }); });
   el.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => { const [g, i] = b.dataset.unban.split('|'); if (unbanFrom(g, +i)) toast('Zurückgeholt'); renderAdminTab(); });
-  if (!NET.admin) netSend({ t: 'adminList' });
 }
 const isMain = () => isAdmin() && session.role === 'creator';
 function togglePower(k) {
@@ -3011,8 +3047,8 @@ function togglePower(k) {
     if (!isMain()) { toast('Unsterblich gibt es nur für Haupt-Erfinder'); return; }
     powers.god = !powers.god; store.set('klotzwelt-unsterblich', powers.god); toast(powers.god ? 'Unsterblich an' : 'Unsterblich aus'); beep('equip'); renderAdminBar(); renderAdminIfOpen(); return;
   }
-  if (k === 'hammer' && !isMain()) { toast('Den Bann-Hammer haben nur Haupt-Erfinder'); return; }
-  if (!isAdmin() || (isRace(mode) && k !== 'build') || (k === 'hammer' && ['fight', 'blaster'].includes(mode))) return;
+  if (k === 'hammer' && !canBan()) { toast('Den Bann-Hammer hat nur der Gründer und wer seine Bannerlaubnis hat'); return; }
+  if ((k !== 'hammer' && !isAdmin()) || (isRace(mode) && k !== 'build') || (k === 'hammer' && ['fight', 'blaster'].includes(mode))) return;
   powers[k] = !powers[k];
   const names = { fly: 'Fliegen', hammer: 'Bann-Hammer', build: 'Bauen' };
   toast(names[k] + (powers[k] ? ' an' : ' aus'));
@@ -3023,22 +3059,31 @@ function togglePower(k) {
 }
 function renderAdminBar() {
   const bar = $('adminBar');
-  bar.hidden = !isAdmin() || mode === 'menu';
+  bar.hidden = !(isAdmin() || canBan()) || mode === 'menu';
   $('downBtn').hidden = !(isTouch && isAdmin() && powers.fly && mode !== 'menu');
-  $('hitBtn').hidden = !(isTouch && isAdmin() && powers.hammer && mode !== 'menu');
+  $('hitBtn').hidden = !(isTouch && canBan() && powers.hammer && mode !== 'menu');
   $('jumpBtn').textContent = mode === 'skate' ? 'Ollie' : (isAdmin() && powers.fly ? 'Hoch' : 'Sprung');
   if (bar.hidden) return;
-  const items = isRace(mode) ? [] : [['fly', 'Fliegen', 'F']].concat(isMain() && !['fight', 'blaster'].includes(mode) ? [['hammer', 'Bann-Hammer', 'H']] : []);
+  const items = isRace(mode) || !isAdmin() ? [] : [['fly', 'Fliegen', 'F']];
+  if (canBan() && !isRace(mode) && !['fight', 'blaster'].includes(mode)) items.push(['hammer', 'Bann-Hammer', 'H']);
   if (isMain() && !isRace(mode)) items.push(['god', 'Unsterblich', 'U']);
-  if (mode === 'obby') items.push(['build', 'Bauen', 'B']);
+  if (mode === 'obby' && isAdmin()) items.push(['build', 'Bauen', 'B']);
   bar.innerHTML = '';
   for (const [k, label, key] of items) {
     const b = document.createElement('button'); b.className = 'btn';
     b.textContent = label;
     b.setAttribute('aria-pressed', String(powers[k])); onTap(b, () => togglePower(k));
     bar.appendChild(b);
+    if (k === 'fly' && powers.fly) {
+      // Flugtempo direkt beim Fliegen: langsamer / schneller
+      for (const [t, d] of [['Langsamer', -4], ['Tempo ' + flySpeed, 0], ['Schneller', 4]]) {
+        const fb = document.createElement('button'); fb.className = 'btn'; fb.textContent = t;
+        if (!d) { fb.id = 'flyTempoBtn'; fb.disabled = true; } else onTap(fb, () => { setFlySpeed(flySpeed + d); beep('equip'); });
+        bar.appendChild(fb);
+      }
+    }
   }
-  if (!isMain()) return;
+  if (!canBan()) return;
   const g = currentGame(), n = adminData.bans[g].length + ((NET.admin && NET.admin.bans[g]) || []).length;
   const lb = document.createElement('button'); lb.className = 'btn';
   lb.textContent = 'Gebannte (' + n + ')';
@@ -3048,7 +3093,7 @@ function renderAdminBar() {
 // Im Spiel: Bannliste nur für das Spiel, in dem man gerade ist
 const currentGame = () => GAMES[mode] ? mode : (GAMES[lastGame] ? lastGame : 'obby');
 function openBanPanel() {
-  if (!isAdmin()) return;
+  if (!canBan()) return;
   const g = currentGame(), list = adminData.bans[g], sv = (NET.admin && NET.admin.bans[g]) || [];
   if ($('banPanel').hidden) netSend({ t: 'adminList' });
   $('banTitle').textContent = 'Gebannt aus ' + GAMES[g];
@@ -7043,9 +7088,19 @@ function netHandle(m) {
     case 'error': NET.msg = m.msg; NET.msgBad = true; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
     case 'notice': NET.msg = m.msg; NET.msgBad = false; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
     case 'me': if (m.setCoins != null) { profile.coins = m.setCoins; saveProfile(); feed('Der Gründer hat deine Münzen auf ' + m.setCoins + ' gesetzt.'); }
-      NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!isMain() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
+      NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!canBan() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
     case 'acctList': NET.acctList = m.list; NET.acctTotal = m.total; renderAdminIfOpen(); break;
     case 'acctInfo': if (m.acct) { NET.acct = m.acct; renderAdminIfOpen(); } else if (m.refresh) netSend({ t: 'acctInfo', name: m.refresh }); break;
+    case 'keysGift': {
+      // Geschenk vom Gründer für Tasten-Rausch (Speed und Siege)
+      const st = keyState(), sp = Math.round(+m.speed || 0), wn = Math.round(+m.wins || 0);
+      st.steps = Math.max(0, st.steps + sp); st.total = Math.max(0, st.total + Math.max(0, sp)); st.wins = Math.max(0, st.wins + wn); keySave();
+      const part = [sp ? Math.abs(sp).toLocaleString('de-DE') + ' Speed' : '', wn ? Math.abs(wn).toLocaleString('de-DE') + ' Siege' : ''].filter(Boolean).join(' und ');
+      const plus = sp > 0 || wn > 0; beep(plus ? 'buy' : 'remove');
+      feed('Tasten-Rausch: Der Gründer hat dir ' + part + (plus ? ' geschenkt!' : ' weggenommen.')); toast(plus ? '+ ' + part : '- ' + part);
+      if (!$('kshop').hidden) renderKeyShop();
+      break;
+    }
     case 'adminData': NET.admin = m; renderAdminIfOpen(); renderAdminBar(); if (!$('banPanel').hidden) openBanPanel(); break;
     case 'banned':
       if (NET.me) NET.me.bans = [...new Set([...(NET.me.bans || []), m.game])];
@@ -7498,7 +7553,7 @@ function enterPlayNow(m) {
     buildToolbar();
     $('hint').textContent = isTouch ? 'Tippen setzt einen Klotz · Werkzeug unten wechseln · Ziehen dreht die Kamera' : 'Klick setzt · Rechtsklick oder Shift+Klick entfernt · 1–0 Farbe · R Werkzeug';
   }
-  if (isAdmin() && !isTouch && !isRace(m) && !['skate', 'fight', 'blaster'].includes(m)) $('hint').textContent += ' · F Fliegen' + (isMain() ? ' · H Hammer · L Gebannte' : '') + (m === 'obby' ? ' · B Bauen' : '');
+  if (isAdmin() && !isTouch && !isRace(m) && !['skate', 'fight', 'blaster'].includes(m)) $('hint').textContent += ' · F Fliegen' + (canBan() ? ' · H Hammer · L Gebannte' : '') + (m === 'obby' ? ' · B Bauen' : '');
   showHint(8000);
   $('toolbar').hidden = !canBuild();
   if (m === 'obby' && canBuild()) buildToolbar();
@@ -7741,11 +7796,11 @@ function updatePlayer(dt) {
   let mx = fx * f + rx * r, mz = fz * f + rz * r;
   const ml = Math.hypot(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; }
-  const flying = isAdmin() && powers.fly, spd = flying ? 16 : SPEED * runMul;
+  const flying = isAdmin() && powers.fly, spd = flying ? flySpeed : SPEED * runMul;
   const accel = P.onGround || flying ? 18 : 7;
   P.vel.x += (mx * spd - P.vel.x) * Math.min(1, accel * dt);
   P.vel.z += (mz * spd - P.vel.z) * Math.min(1, accel * dt);
-  const flyVY = (((keys.Space || keys.TouchUp) ? 1 : 0) - ((keys.KeyC || keys.TouchDown) ? 1 : 0)) * 10;
+  const flyVY = (((keys.Space || keys.TouchUp) ? 1 : 0) - ((keys.KeyC || keys.TouchDown) ? 1 : 0)) * Math.max(6, flySpeed * 0.65);
   if (ml > 0.1 && mode !== 'fight') {
     let d = Math.atan2(mx, mz) - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d));
     P.facing += d * Math.min(1, 14 * dt);
