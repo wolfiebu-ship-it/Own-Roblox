@@ -2522,7 +2522,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.1';
+const BUILD = '2026-12-05.2';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6031,55 +6031,56 @@ function keyNoise(ac) {
 }
 // iPhone: auch mit Stummschalter Ton abspielen, solange man Tasten-Rausch spielt
 function keyAudioSession(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch (e) {} }
-// Tastenklänge: wie echte Keycaps berechnet (angeschlagenes Plastik mit mehreren Eigentönen),
-// einmal vorberechnet, dann nur noch abgespielt. Dazu ein leichter Hall wie in einer großen Halle.
+// Tastenklänge: wie echte Tastaturen aus kurzem, gefiltertem Geräusch gebaut (ohne Tonhöhe, also kein „Xylophon“).
+// Jede Schicht = Rauschen durch einen Resonanzfilter mit schnellem Abklingen. Einmal vorberechnet, dann nur abgespielt.
+// Schicht: [Start s, Frequenz Hz, Güte Q, Abklingzeit s, Stärke]
 const KEY_SND = {
-  //            Eigentöne [Hz, Stärke, Abklingzeit s]                              Aufsetzen [Hz, Stärke, Zeit]   Klick
-  thock:      { modes: [[430, 1, 0.02], [1010, 0.6, 0.011], [1900, 0.34, 0.007], [3200, 0.16, 0.004]], thud: [170, 0.55, 0.022], click: 0.3 },
-  creamy:     { modes: [[360, 1, 0.026], [800, 0.55, 0.015], [1550, 0.28, 0.009], [2600, 0.1, 0.005]], thud: [135, 0.65, 0.03], click: 0.14, soft: true },
-  clicky:     { modes: [[2900, 0.7, 0.004], [4600, 0.55, 0.003], [6300, 0.3, 0.002], [900, 0.35, 0.008]], thud: [230, 0.35, 0.012], click: 1, double: 0.014 },
-  linear:     { modes: [[640, 1, 0.013], [1420, 0.5, 0.008], [2650, 0.25, 0.005]], thud: [205, 0.4, 0.014], click: 0.16 },
-  typewriter: { modes: [[1250, 0.65, 0.011], [2450, 0.45, 0.008], [3900, 0.2, 0.004]], thud: [115, 0.75, 0.035], click: 1, bell: [2620, 0.11, 0.26] },
-  pop:        { chirp: true, modes: [[1800, 0.3, 0.004]], thud: [260, 0.3, 0.01], click: 0.2 }
+  thock:      { tick: 0.35, layers: [[0, 950, 3, 0.012, 1], [0, 260, 1.6, 0.018, 0.9], [0.008, 1400, 2.5, 0.006, 0.45]] },
+  creamy:     { tick: 0.15, layers: [[0, 650, 2.4, 0.016, 1], [0, 180, 1.2, 0.026, 1], [0.006, 900, 2, 0.008, 0.35]] },
+  clicky:     { tick: 0.9, layers: [[0, 3600, 4, 0.003, 1], [0.015, 4300, 5, 0.003, 0.95], [0.015, 1250, 2, 0.008, 0.5], [0.015, 300, 1.4, 0.01, 0.4]] },
+  linear:     { tick: 0.3, layers: [[0, 1150, 2.2, 0.01, 1], [0, 320, 1.3, 0.012, 0.55]] },
+  typewriter: { tick: 1, layers: [[0, 1900, 3, 0.01, 0.9], [0, 140, 1, 0.034, 1], [0.012, 2600, 6, 0.04, 0.25]] },
+  pop:        { tick: 0.2, layers: [[0, 700, 6, 0.014, 0.9], [0.004, 1100, 7, 0.016, 0.8], [0.009, 1600, 8, 0.014, 0.6]] }
 };
+// Biquad-Bandpass (wie in jedem Tonstudio), damit Rauschen nach Plastik klingt statt nach Zischen
+function bandpass(x, sr, f, q) {
+  const w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w);
+  const b0 = al, b2 = -al, a0 = 1 + al, a1 = -2 * c, a2 = 1 - al, y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = (b0 * x[i] + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+  return y;
+}
 function synthKey(kind, sr, opt) {
-  const P = KEY_SND[kind] || KEY_SND.thock, len = Math.floor(sr * (P.bell ? 0.34 : 0.16)), out = new Float32Array(len);
-  const f = opt.f, a = opt.amp, big = opt.big, up = opt.up, rnd = opt.rnd;
-  // ein Anschlag: Klick (kurzes Rauschen) + Eigentöne + dumpfes Aufsetzen
-  const hit = (t0, gain, fmul) => {
-    const s0 = Math.floor(t0 * sr);
-    const cl = (up ? 0.6 : P.click) * gain; let prev = 0;
-    for (let i = 0; i < Math.floor(sr * 0.004); i++) { const n = rnd() * 2 - 1, hp = n - prev; prev = n; if (s0 + i < len) out[s0 + i] += hp * cl * Math.exp(-i / (sr * 0.0007)); }
-    for (const [hz, amp, tau] of P.modes) {
-      const fr = hz * f * fmul * (up ? 1.25 : 1), ph = rnd() * 6.28, T = tau * (up ? 0.5 : 1) * (big ? 1.4 : 1);
-      for (let i = 0; i < Math.floor(sr * T * 6) && s0 + i < len; i++) { const t = i / sr; out[s0 + i] += Math.sin(6.283 * fr * t + ph) * amp * gain * (up ? 0.45 : 1) * Math.exp(-t / T) * (1 - Math.exp(-t / 0.0004)); }
-    }
-    if (!up) { const [hz, amp, tau] = P.thud, fr = hz * f * fmul * (big ? 0.8 : 1);
-      for (let i = 0; i < Math.floor(sr * tau * 6) && s0 + i < len; i++) { const t = i / sr, fq = fr * (1 + 0.5 * Math.exp(-t / 0.006)); out[s0 + i] += Math.sin(6.283 * fq * t) * amp * gain * Math.exp(-t / tau) * (1 - Math.exp(-t / 0.001)); } }
+  const P = KEY_SND[kind] || KEY_SND.thock, len = Math.floor(sr * 0.14), out = new Float32Array(len);
+  const f = opt.f, rnd = opt.rnd, up = opt.up, big = opt.big;
+  const burst = (t0, freq, q, tau, amp) => {
+    const n = Math.min(len - Math.floor(t0 * sr), Math.floor(sr * tau * 7)); if (n <= 0) return;
+    const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = (rnd() * 2 - 1) * Math.exp(-i / (sr * tau * 0.6));
+    const y = bandpass(x, sr, freq, q), s0 = Math.floor(t0 * sr);
+    let pk = 0; for (const v of y) pk = Math.max(pk, Math.abs(v)); const g = pk ? amp / pk : 0;
+    for (let i = 0; i < n; i++) out[s0 + i] += y[i] * g * Math.exp(-i / (sr * tau)) * Math.min(1, i / (sr * 0.0004));
   };
-  if (P.chirp && !up) { // Bubble: kleiner Plopp mit steigender Tonhöhe
-    let ph = 0; for (let i = 0; i < Math.floor(sr * 0.06); i++) { const t = i / sr, fr = (520 + 9000 * t) * f; ph += 6.283 * fr / sr; out[i] += Math.sin(ph) * 0.9 * Math.exp(-t / 0.018) * (1 - Math.exp(-t / 0.001)); }
+  const tick = (t0, amp) => { const s0 = Math.floor(t0 * sr); let prev = 0; for (let i = 0; i < sr * 0.003 && s0 + i < len; i++) { const n = rnd() * 2 - 1; out[s0 + i] += (n - prev) * 0.5 * amp * Math.exp(-i / (sr * 0.0006)); prev = n; } };
+  if (up) { tick(0, 0.5); burst(0, 2300 * f, 3, 0.004, 0.5); burst(0, 900 * f, 2, 0.004, 0.25); }
+  else {
+    const fm = f * (big ? 0.75 : 1), tm = big ? 1.4 : 1;
+    tick(0, P.tick);
+    for (const [t0, fr, q, tau, amp] of P.layers) burst(t0, fr * fm, q, tau * tm, amp);
+    if (big) { burst(0.026, 1500 * f, 3, 0.006, 0.35); burst(0.038, 1100 * f, 3, 0.005, 0.2); } // Leertaste: Stabilisatoren klappern
   }
-  hit(0, 1, 1);
-  if (P.double && !up) hit(P.double, 0.85, 1.06);           // Klicky: zweiter Klick beim Durchdrücken
-  if (P.soft && !up) hit(0.006, 0.35, 0.92);                 // Creamy: weiches Nachsetzen
-  if (big && !up) { hit(0.028, 0.32, 1.12); hit(0.041, 0.18, 0.95); } // Leertaste: Stabilisatoren klappern
-  if (P.bell && !up) { const [hz, amp, tau] = P.bell, s0 = Math.floor(0.012 * sr); for (let i = 0; i + s0 < len; i++) { const t = i / sr; out[s0 + i] += (Math.sin(6.283 * hz * t) + 0.4 * Math.sin(6.283 * hz * 2.76 * t)) * amp * Math.exp(-t / tau); } }
-  // auf eine einheitliche Lautstärke bringen
-  let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(out[i]));
-  const g = pk > 0 ? a / pk : 0; for (let i = 0; i < len; i++) out[i] *= g;
-  // weich ausblenden, damit es am Ende nicht knackt
-  const fo = Math.floor(sr * 0.01); for (let i = 0; i < fo; i++) out[len - 1 - i] *= i / fo;
+  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const g = pk ? opt.amp / pk : 0;
+  for (let i = 0; i < len; i++) out[i] *= g;
+  const fo = Math.floor(sr * 0.008); for (let i = 0; i < fo; i++) out[len - 1 - i] *= i / fo;
   return out;
 }
 function keyBufs(ac, kind) {
-  ac._kb = ac._kb || {}; if (ac._kb[kind]) return ac._kb[kind];
+  ac._kb2 = ac._kb2 || {}; if (ac._kb2[kind]) return ac._kb2[kind];
   let seed = 11 + kind.length * 97; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const mk = o => { const d = synthKey(kind, ac.sampleRate, Object.assign({ rnd }, o)), b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); return b; };
   const r = { n: [], up: [], big: [] };
   for (let i = 0; i < 5; i++) { r.n.push(mk({ f: 0.95 + rnd() * 0.1, amp: 0.9 })); r.up.push(mk({ f: 0.95 + rnd() * 0.1, amp: 0.4, up: true })); }
   for (let i = 0; i < 3; i++) r.big.push(mk({ f: 0.93 + rnd() * 0.08, amp: 0.95, big: true }));
-  return (ac._kb[kind] = r);
+  return (ac._kb2[kind] = r);
 }
 // eigener Kanal: trockener Klang plus etwas Hall wie in einer großen Halle
 function keyBus(ac) {
@@ -6251,52 +6252,60 @@ function signMesh(text, w, h, bg, fg) {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 // ---------- Die Start-Halle: Tastatur-Boden, Laufband und Shop ----------
-const LOBBY = { x0: -18, x1: 18, z0: 3, z1: 21 };
+// Schild von beiden Seiten richtig lesbar (zwei Flächen Rücken an Rücken)
+function sign2(text, w, h, bg, fg) { const g = new THREE.Group(), a = signMesh(text, w, h, bg, fg), b = signMesh(text, w, h, bg, fg); a.material = a.material.clone(); a.material.side = THREE.FrontSide; b.material = a.material; b.rotation.y = Math.PI; b.position.z = -0.02; g.add(a, b); return g; }
+const LOBBY = { x0: -20, x1: 20, z0: 3, z1: 36, door: 5 };
 function keyLobby(M) {
   const S = keySet(), g = new THREE.Group(), w = LOBBY.x1 - LOBBY.x0, d = LOBBY.z1 - LOBBY.z0, cx = (LOBBY.x0 + LOBBY.x1) / 2, cz = (LOBBY.z0 + LOBBY.z1) / 2;
   const base = addBox(cx, -0.8, cz, w, 1.6, d, S.case); base.mesh.material = tc(S.case);
-  // flache Keycaps als Bodenmuster (man läuft darüber, sie sind nur Deko)
-  const tile = roundedBox(2.2, 0.3, 2.2, 0.25, 3), mm = new THREE.Matrix4(), cols = [S.alpha[0][0], S.alpha[1][0], S.mod[0][0], S.accent[0]], inst = cols.map(c => { const m = new THREE.InstancedMesh(tile, tc(c), 200); m.count = 0; g.add(m); return m; });
+  // Rand rundherum (wie ein Tastatur-Gehäuse), vorne nur die Öffnung zum START
+  const rimC = new THREE.Color(S.case).multiplyScalar(0.75).getHex(), rimH = 1.8;
+  const rim = (x, z, rw, rd) => { const r = addBox(x, rimH / 2, z, rw, rimH, rd, rimC); r.mesh.material = tc(rimC); };
+  rim(LOBBY.x0 - 0.5, cz, 1, d + 2); rim(LOBBY.x1 + 0.5, cz, 1, d + 2); rim(cx, LOBBY.z1 + 0.5, w + 2, 1);
+  const sideW = (w / 2 - LOBBY.door); rim(LOBBY.x0 + sideW / 2, LOBBY.z0 - 0.5, sideW, 1); rim(LOBBY.x1 - sideW / 2, LOBBY.z0 - 0.5, sideW, 1);
+  // Bodenmuster aus flachen Keycaps
+  const bw = 6, bl = 14, bx = -11, bz = 13; // Laufband (links vor dir)
+  const tile = roundedBox(2.2, 0.3, 2.2, 0.25, 3), mm = new THREE.Matrix4(), cols = [S.alpha[0][0], S.alpha[1][0], S.mod[0][0], S.accent[0]], inst = cols.map(c => { const m = new THREE.InstancedMesh(tile, tc(c), 260); m.count = 0; g.add(m); return m; });
   let sd = 3; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   for (let x = LOBBY.x0 + 1.25; x < LOBBY.x1 - 1; x += 2.4) for (let z = LOBBY.z0 + 1.25; z < LOBBY.z1 - 1; z += 2.4) {
-    if (x < -9 && z > 5 && z < 19) continue; // Platz fürs Laufband
+    if (Math.abs(x - bx) < bw / 2 + 1 && Math.abs(z - bz) < bl / 2 + 0.5) continue;
     const q = rnd(), m = inst[q < 0.55 ? 0 : q < 0.8 ? 1 : q < 0.93 ? 2 : 3]; mm.makeTranslation(x, -0.13, z); m.setMatrixAt(m.count++, mm);
   }
   for (const m of inst) m.instanceMatrix.needsUpdate = true;
-  // Laufband: Keycaps laufen nach hinten, du läufst dagegen und sammelst Punkte
-  const bw = 6, bl = 14, bx = -13.5, bz = 12;
+  // Laufband: Keycaps laufen auf dich zu, du rennst dagegen und sammelst Punkte
   const belt = addBox(bx, -0.2, bz, bw, 0.44, bl, 0x1d2233); belt.belt = true;
   for (const sx of [-1, 1]) { const rail = addBox(bx + sx * (bw / 2 + 0.4), 0.6, bz, 0.6, 1.2, bl, 0x8f96a3); rail.mesh.material = tc(0x8f96a3); }
   const beltCaps = new THREE.Group(); g.add(beltCaps);
   const bcap = roundedBox(2.5, 0.35, 1.9, 0.22, 3);
-  for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { const c = new THREE.Mesh(bcap, tc(cols[(i + j) % 2 ? 0 : (i % 3 === 0 ? 3 : 2)])); c.position.set(bx + (j - 0.5) * 2.8, 0.05, 0); c.userData.k = i; beltCaps.add(c); }
-  const s1 = signMesh('LAUFBAND', 6, 1.5, '#ff6b3d', '#fffdf6'); s1.position.set(bx, 4.2, bz + bl / 2 + 0.1); g.add(s1);
-  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4, 0.3), tc(0x8f96a3)); p.position.set(bx + sx * 2.8, 2, bz + bl / 2); g.add(p); }
-  // Shop-Stand
-  const sx = 12.5, sz = 13;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { const c = new THREE.Mesh(bcap, tc(cols[(i + j) % 2 ? 0 : (i % 3 === 0 ? 3 : 2)])); c.position.set(bx + (j - 0.5) * 2.8, 0.05, 0); c.userData.k = i; beltCaps.add(c); }
+  const s1 = sign2('LAUFBAND', 6, 1.5, '#ff6b3d', '#fffdf6'); s1.position.set(bx, 4.2, bz + bl / 2 + 0.3); g.add(s1);
+  for (const px of [-2.8, 2.8]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.2, 0.3), tc(0x8f96a3)); p.position.set(bx + px, 2.1, bz + bl / 2 + 0.3); g.add(p); }
+  // Shop-Stand rechts vor dir, die Theke zeigt zu dir
+  const sx = 11, sz = 12;
   const counter = addBox(sx, 0.7, sz, 7, 1.4, 2.4, 0xff6b3d); counter.mesh.material = tc(0xff6b3d);
   const top = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.25, 2.8), tc(0xfffdf6)); top.position.set(sx, 1.52, sz); g.add(top);
   for (const ox of [-3.4, 3.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.2, 0.35), tc(0xfffdf6)); p.position.set(sx + ox, 2.6, sz - 1.2); g.add(p); }
   const roof = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.5, 3.6), tc(0xffc83d)); roof.position.set(sx, 5.3, sz - 0.6); g.add(roof);
-  const s2 = signMesh('TASTEN-SHOP', 7, 1.6, '#1d2a44', '#ffc83d'); s2.position.set(sx, 6.4, sz - 0.6); g.add(s2);
+  const s2 = sign2('TASTEN-SHOP', 7, 1.6, '#1d2a44', '#ffc83d'); s2.position.set(sx, 6.4, sz - 0.6); g.add(s2);
   for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(roundedBox(1, 0.5, 1, 0.15, 3), tc(cols[i % 4])); c.position.set(sx - 2.4 + i * 1.2, 1.9, sz); c.rotation.y = (i - 2) * 0.12; g.add(c); }
-  const s3 = signMesh('START', 5, 1.4, '#2bb673', '#fffdf6'); s3.position.set(0, 5, LOBBY.z0 - 0.2); g.add(s3);
-  for (const ox of [-3, 3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5, 0.35), tc(0x2bb673)); p.position.set(ox, 2.5, LOBBY.z0); g.add(p); }
+  // START-Tor über der Öffnung
+  const s3 = sign2('START', 7, 1.7, '#2bb673', '#fffdf6'); s3.position.set(0, 9, LOBBY.z0 - 0.5); g.add(s3);
+  for (const ox of [-LOBBY.door, LOBBY.door]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9.8, 0.5), tc(0x2bb673)); p.position.set(ox, 4.9, LOBBY.z0 - 0.5); g.add(p); }
   world.add(g);
-  M.lobby = { belt, beltCaps, bx, bz, bl, bw, shop: new V3(sx, 0, sz + 2.2) };
+  M.lobby = { belt, beltCaps, bx, bz, bl, bw, shop: new V3(sx, 0, sz + 2.4) };
 }
 Object.assign(MINI, {
   keys: {
-    name: 'Tasten-Rausch', prev: [[16, 11, 30], [0, 0, 4]], color: '#dfe9ff', solo: true,
+    name: 'Tasten-Rausch', prev: [[0, 12, 42], [0, 0, 10]], color: '#dfe9ff', solo: true,
     desc: 'Lauf und spring über riesige Tastaturen mit bunten Keycaps! Jede Taste klickt unter deinen Füßen und bringt Punkte. Mit Punkten wirst du schneller und kaufst im Tasten-Shop neue Klänge und Keycap-Farben. Auf dem Laufband kannst du Punkte erlaufen.',
     hint: () => isTouch ? 'Joystick laufen · Sprung-Knopf springen · Shop: am Stand oder Knopf „Shop“' : 'WASD laufen · Leertaste springen · K: Shop',
     build() {
       clearWorld(); setAtmosphere('day'); keyState();
-      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 40, decoZ: 0, genZ: 0, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, streak: 0, worldNow: 0, boost: 0, safe: new V3(0, 0, 10), stepT: 0, shopNear: false };
+      const M = { rows: [], coins: [], decos: [], halls: [], hallZ: 52, decoZ: 0, genZ: 0, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, streak: 0, worldNow: 0, boost: 0, safe: new V3(0, 0, 10), stepT: 0, shopNear: false };
       mg = M;
       keyLobby(M);
       MINI.keys.newCourse();
-      setSpawn(0, 0, 12);
+      setSpawn(0, 0, 25);
       return M;
     },
     // Strecke (neu) aufbauen: beim Start und jedes Mal, wenn man runterfällt
@@ -6306,8 +6315,8 @@ Object.assign(MINI, {
       for (const c of M.coins) world.remove(c.m); M.coins = [];
       for (const d of M.decos) world.remove(d.g); M.decos = [];
       for (const h of M.halls) world.remove(h.g); M.halls = [];
-      Object.assign(M, { genZ: LOBBY.z0 + 0.6, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, worldNow: 0, hallZ: 40, decoZ: 0 });
-      M.safe.set(0, 0, 12);
+      Object.assign(M, { genZ: LOBBY.z0 - 0.02, genY: 0, genX: 0, genWorld: 0, segN: 0, dist: 0, worldNow: 0, hallZ: 52, decoZ: 0 });
+      M.safe.set(0, 0, 25);
       MINI.keys.applyWorld(0);
       for (let i = 0; i < 12; i++) MINI.keys.segment();
     },
@@ -6319,11 +6328,14 @@ Object.assign(MINI, {
     segment() {
       const M = mg, dd = Math.min(1, (-M.genZ) / 1100), r = Math.random;
       if (-M.genZ > (M.genWorld + 1) * KEY_WORLD_LEN) {
-        M.genWorld++; M.genZ -= 0.6;
+        M.genWorld++; M.genZ -= 0.04;
         for (let j = 0; j < 2; j++) { const rw = keyRow(M, M.genX, M.genY, M.genZ - KU / 2, j ? [[2, 'SHIFT', 'm'], [3, 'ENTER', 'x'], [2, 'SHIFT', 'm']] : alphaKeys(7)); if (j) rw.gate = M.genWorld; M.genZ -= KU; }
         M.genZ -= 0.2; return;
       }
-      const gap = () => 0.8 + dd * 1.7 + r() * (0.6 + dd * 0.6);
+      // Reihen schließen direkt aneinander an (man läuft wie über eine echte Tastatur);
+      // nur zwischen manchen Abschnitten gibt es eine Lücke zum Springen
+      const jg = () => 0.7 + dd * 1.4 + r() * (0.4 + dd * 0.5), gap = () => 0.04;
+      if (M.segN >= 2 && r() < 0.4 + dd * 0.25) M.genZ -= jg();
       const types = ['rows', 'rows', 'rows', 'stairs', 'space', 'mods', 'narrow'];
       if (dd > 0.05) types.push('fall', 'bob');
       if (dd > 0.18) types.push('slide', 'fall', 'zigzag', 'boost');
@@ -6335,30 +6347,30 @@ Object.assign(MINI, {
       const coin = () => M.coins.push(mgCoin(M.genX, M.genY + 1.4, M.genZ + KU / 2));
       if (t === 'rows') {
         const n = 3 + Math.floor(r() * 3);
-        for (let i = 0; i < n; i++) { M.genX += (r() - 0.5) * 3.6; clampX(); if (r() < 0.3) M.genY += r() < 0.5 ? -0.7 : 0.8; put(alphaKeys(Math.max(2, 6 - Math.floor(dd * 3) - Math.floor(r() * 2)))); if (r() < 0.3) coin(); }
+        for (let i = 0; i < n; i++) { M.genX += (r() - 0.5) * 2.4; clampX(); if (r() < 0.12) M.genY -= 0.7; put(alphaKeys(Math.max(3, 6 - Math.floor(dd * 3) - Math.floor(r() * 2)))); if (r() < 0.3) coin(); }
       } else if (t === 'stairs') {
-        for (let i = 0; i < 5; i++) { M.genY += 0.85 + dd * 0.2; put(Array.from({ length: 4 }, (_, j) => [1, KEY_ROWS[3][(i * 4 + j) % 10], 'a']), 'normal', 1, 0.3 + dd * 0.5); }
+        for (let i = 0; i < 5; i++) { M.genY += 0.85 + dd * 0.2; put(Array.from({ length: 4 }, (_, j) => [1, KEY_ROWS[3][(i * 4 + j) % 10], 'a']), 'normal', 1, gap()); }
         coin();
       } else if (t === 'space') {
         put([[1.25, 'STRG', 'm'], [1, 'ALT', 'm'], [5, 'SPACE', 'm'], [1, 'ALT', 'm'], [1.25, 'STRG', 'm']]);
         if (r() < 0.5) coin();
       } else if (t === 'mods') {
-        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 3.6; clampX(); const a = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], b = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)]; put([[1.5, a, 'm'], [1, KEY_ROWS[2][Math.floor(r() * 7)], 'a'], [1.5, b, 'm']]); }
+        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 1.6; clampX(); const a = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)], b = MOD_LABELS[Math.floor(r() * MOD_LABELS.length)]; put([[1.5, a, 'm'], [1, KEY_ROWS[2][Math.floor(r() * 7)], 'a'], [1.5, b, 'm']]); }
       } else if (t === 'narrow') {
-        for (let i = 0; i < 4; i++) { M.genX += (r() - 0.5) * 3; clampX(); put(alphaKeys(1), 'normal', 1, gap() * 0.85); }
+        for (let i = 0; i < 4; i++) { M.genX += (r() - 0.5) * 2; clampX(); put(alphaKeys(1), 'normal', 1, jg() * 0.6); }
         coin();
       } else if (t === 'zigzag') {
-        for (let i = 0; i < 4; i++) { M.genX = (i % 2 ? 4 : -4) + (r() - 0.5) * 1.6; put(alphaKeys(2), 'normal', 1, gap() * 0.6); }
+        for (let i = 0; i < 4; i++) { M.genX = (i % 2 ? 2.4 : -2.4); put(alphaKeys(3), 'normal', 1, gap()); }
         M.genX = 0;
       } else if (t === 'fall') {
-        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 2.6; clampX(); put(alphaKeys(3), 'fall', 1, gap() * 0.85); }
+        for (let i = 0; i < 3; i++) { M.genX += (r() - 0.5) * 2; clampX(); put(alphaKeys(4), 'fall', 1, gap()); }
       } else if (t === 'bob') {
-        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'bob', 1, gap() * 0.85); rw.ph = i * 1.2; rw.amp = 1 + dd * 0.7; }
+        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'bob', 1, jg() * 0.5); rw.ph = i * 1.2; rw.amp = 0.8 + dd * 0.6; }
       } else if (t === 'slide') {
-        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(2), 'slide', 1, gap() * 0.85); rw.ph = i * 1.7; rw.amp = 2.2 + dd * 1.6; }
+        for (let i = 0; i < 3; i++) { const rw = put(alphaKeys(3), 'slide', 1, jg() * 0.5); rw.ph = i * 1.7; rw.amp = 1.8 + dd * 1.4; }
       } else if (t === 'boost') {
         put([[1, KEY_ROWS[0][3], 'a'], [1.5, '>>', 'x'], [1, KEY_ROWS[0][4], 'a']], 'boost');
-        for (let i = 0; i < 2; i++) put(alphaKeys(3), 'normal', 1, gap() + 0.8);
+        for (let i = 0; i < 2; i++) put(alphaKeys(4), 'normal', 1, gap());
       }
       M.genY = Math.max(-4, Math.min(16, M.genY));
       if (M.genZ < M.decoZ - 26) { M.decoZ = M.genZ; keyDeco(M, M.genZ); }
@@ -6424,7 +6436,7 @@ Object.assign(MINI, {
         if (P.pos.y < -16) {
           if (M.dist > 30) toast('Zurück zum Start! ' + Math.floor(M.dist) + ' m geschafft'); else toast('Zurück zum Start!');
           beep('whoosh'); M.streak = 0; M.boost = 0; keySave();
-          MINI.keys.newCourse(); P.pos.set(0, 0.5, 12); P.vel.set(0, 0, 0); P.facing = Math.PI; cam.yaw = 0;
+          MINI.keys.newCourse(); P.pos.set(0, 0.5, 25); P.vel.set(0, 0, 0); P.facing = Math.PI; cam.yaw = 0;
         }
       }
     },
@@ -7828,7 +7840,7 @@ function previewShot(setup, pos, look) {
 }
 function setPreview(id, url) { const img = $(id); if (url) { img.src = url; img.hidden = false; } }
 // Vorschaubilder werden gespeichert und nur neu berechnet, wenn sich PREV_VER ändert (schnellerer Start nach Updates)
-const PREV_VER = 'v8';
+const PREV_VER = 'v9';
 function cachedShot(key, make) {
   const k = 'kw-vorschau-' + PREV_VER + '-' + key; let url = null;
   try { url = localStorage.getItem(k); } catch (e) {}
