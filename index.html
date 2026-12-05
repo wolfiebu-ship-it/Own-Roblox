@@ -2530,7 +2530,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-05.7';
+const BUILD = '2026-12-05.8';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -6115,12 +6115,12 @@ function unlockAudio() {
 for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlockAudio, { capture: true, passive: true });
 // Welten mit eigenen Keycap-Farben wie bei Custom-Tastaturen (Buchstaben, Sondertasten, Akzent)
 const KEY_WORLDS = [
-  { name: 'Büro-Tastatur', sky: 0xbfe3f7, case: 0x3a4152, alpha: [[0xf2efe6, '#3a3f4a'], [0x9fe3c9, '#1d4a3a']], mod: [[0x8f96a3, '#ffffff'], [0x3b7de0, '#ffffff']], accent: [0xff8a2b, '#ffffff'] },
-  { name: 'Retro-Welt', sky: 0xffd9ad, case: 0x6b4a2e, alpha: [[0xf4e6c8, '#5a3a1e'], [0xe9d4a8, '#5a3a1e']], mod: [[0xb5653a, '#fff3dd'], [0x7a8f5a, '#fff3dd']], accent: [0xe2552c, '#fff3dd'] },
-  { name: 'Neon-Nacht', sky: 0x161c38, case: 0x0d1022, alpha: [[0x2d3352, '#6ff0ff'], [0x3a2f5c, '#ff9bf0']], mod: [[0xff3bd2, '#1a1030'], [0x22c6e0, '#0d1022']], accent: [0xffe14d, '#1a1030'], night: true },
-  { name: 'Eis-Tastatur', sky: 0xd7f2ff, case: 0x2b5a78, alpha: [[0xf4fdff, '#2b6f9a'], [0xd9f1fb, '#2b6f9a']], mod: [[0x7fc3e6, '#ffffff'], [0x1f4f8a, '#d9f1fb']], accent: [0x3b7de0, '#ffffff'] },
-  { name: 'Lava-Tastatur', sky: 0x3a1612, case: 0x120c0b, alpha: [[0x2e2a2a, '#ffb347'], [0x3d2a26, '#ff8a3d']], mod: [[0xff5a1f, '#1a0d08'], [0xc23a1a, '#ffd9a8']], accent: [0xffd23f, '#1a0d08'], night: true },
-  { name: 'Weltraum', sky: 0x080b1c, case: 0x1b1f38, alpha: [[0xf4f4f8, '#1d2a44'], [0xd8d6f0, '#3b2f7a']], mod: [[0x6a4fd6, '#ffffff'], [0x2a2f5c, '#ffd23f']], accent: [0xffc83d, '#1d2a44'], night: true }
+  { name: 'Schoko-Welt', props: 'candy', sky: 0xffcfe3, case: 0x3b2416, alpha: [[0x6b3f24, '#f3d9b8'], [0x8a5634, '#f3d9b8']], mod: [[0xff9cc4, '#5a2a3a'], [0xf3e2c8, '#5a3420']], accent: [0xc77dff, '#ffffff'] },
+  { props: 'retro', name: 'Retro-Welt', sky: 0xffd9ad, case: 0x6b4a2e, alpha: [[0xf4e6c8, '#5a3a1e'], [0xe9d4a8, '#5a3a1e']], mod: [[0xb5653a, '#fff3dd'], [0x7a8f5a, '#fff3dd']], accent: [0xe2552c, '#fff3dd'] },
+  { props: 'neon', name: 'Neon-Nacht', sky: 0x161c38, case: 0x0d1022, alpha: [[0x2d3352, '#6ff0ff'], [0x3a2f5c, '#ff9bf0']], mod: [[0xff3bd2, '#1a1030'], [0x22c6e0, '#0d1022']], accent: [0xffe14d, '#1a1030'], night: true },
+  { props: 'ice', name: 'Eis-Tastatur', sky: 0xd7f2ff, case: 0x2b5a78, alpha: [[0xf4fdff, '#2b6f9a'], [0xd9f1fb, '#2b6f9a']], mod: [[0x7fc3e6, '#ffffff'], [0x1f4f8a, '#d9f1fb']], accent: [0x3b7de0, '#ffffff'] },
+  { props: 'lava', name: 'Lava-Tastatur', sky: 0x3a1612, case: 0x120c0b, alpha: [[0x2e2a2a, '#ffb347'], [0x3d2a26, '#ff8a3d']], mod: [[0xff5a1f, '#1a0d08'], [0xc23a1a, '#ffd9a8']], accent: [0xffd23f, '#1a0d08'], night: true },
+  { props: 'space', name: 'Weltraum', sky: 0x080b1c, case: 0x1b1f38, alpha: [[0xf4f4f8, '#1d2a44'], [0xd8d6f0, '#3b2f7a']], mod: [[0x6a4fd6, '#ffffff'], [0x2a2f5c, '#ffd23f']], accent: [0xffc83d, '#1d2a44'], night: true }
 ];
 const KEY_WORLD_LEN = 260, KU = 2.4; // Meter pro Welt, Breite einer Taste (groß)
 const KEY_ROWS = ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM', '1234567890'];
@@ -6143,7 +6143,7 @@ function keyPlaneGeo(w, h) { const k = w.toFixed(2) + '|' + h.toFixed(2); keyPla
 // Die Halle: Boden aus einer riesigen Tastatur, Wände voller Tasten, Decke mit Lichtleisten.
 // Wird in Stücken von 48 m mitgebaut und hinter dir wieder abgebaut.
 const HALL_X = 30, HALL_FLOOR = -22, HALL_TOP = 46, HALL_LEN = 48;
-function hallCapGeo() { return hallCapGeo.g || (hallCapGeo.g = roundedBox(3.4, 1.4, 3.4, 0.35, 3)); }
+function hallCapGeo() { return hallCapGeo.g || (hallCapGeo.g = keycapGeo(3.4, 1.4, 3.4, 0.35)); }
 function keyHall(M, z0) {
   const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], g = new THREE.Group(); g.userData.keep = true;
   const zc = z0 - HALL_LEN / 2, u = 4, mm = new THREE.Matrix4(), rot = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -6164,7 +6164,47 @@ function keyHall(M, z0) {
   const lightMat = hallCapGeo.l || (hallCapGeo.l = new THREE.MeshBasicMaterial({ color: 0xfff4dc }));
   for (let z = 6; z < HALL_LEN; z += 12) for (const x of [-14, 0, 14]) { const l = new THREE.Mesh(hallCapGeo.lg || (hallCapGeo.lg = new THREE.BoxGeometry(9, 0.4, 1.6)), lightMat); l.position.set(x, HALL_TOP - 0.2, z0 - z); g.add(l); }
   for (const m of inst) m.instanceMatrix.needsUpdate = true;
-  world.add(g); M.halls.push({ g, z: z0 });
+  const spin = keyProps(W, g, z0);
+  world.add(g); M.halls.push({ g, z: z0, spin });
+}
+// Riesige Deko neben der Strecke, passend zur Welt (schwebt und dreht sich langsam)
+const PROP_GEO = {};
+const pg = (k, make) => PROP_GEO[k] || (PROP_GEO[k] = make());
+function keyProps(W, g, z0) {
+  const spin = [], th = W.props || 'candy', R = Math.random;
+  const put = (o, side, y, z) => { o.position.set(side * (15 + R() * 9), y, z); o.rotation.set((R() - 0.5) * 0.8, R() * 6.28, (R() - 0.5) * 0.8); o.userData.sp = (R() < 0.5 ? -1 : 1) * (0.15 + R() * 0.3); g.add(o); spin.push(o); };
+  const make = {
+    cookie: () => { const o = new THREE.Group(); o.add(new THREE.Mesh(pg('ck', () => new THREE.CylinderGeometry(3.6, 3.6, 1.1, 28)), tc(0xd59a5a)));
+      const chips = new THREE.InstancedMesh(pg('chip', () => new THREE.DodecahedronGeometry(0.42)), tc(0x4a2a17), 9), mm = new THREE.Matrix4();
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, rr = 0.6 + (i % 3) * 0.9; mm.makeTranslation(Math.cos(a) * rr, 0.55, Math.sin(a) * rr); chips.setMatrixAt(i, mm); } o.add(chips); return o; },
+    donut: (icing) => { const o = new THREE.Group(); o.add(new THREE.Mesh(pg('dn', () => new THREE.TorusGeometry(2.8, 1.3, 14, 30)), tc(0xe2ad72)));
+      const ic = new THREE.Mesh(pg('dni', () => new THREE.TorusGeometry(2.8, 1.12, 10, 30, Math.PI * 2)), tc(icing)); ic.position.z = 0.32; ic.scale.set(1.02, 1.02, 0.7); o.add(ic); return o; },
+    lolly: (c) => { const o = new THREE.Group(); const st = new THREE.Mesh(pg('ls', () => new THREE.CylinderGeometry(0.3, 0.3, 9, 10)), tc(0xfdf6ec)); st.position.y = -5; o.add(st);
+      o.add(new THREE.Mesh(pg('ld', () => new THREE.CylinderGeometry(3.2, 3.2, 0.9, 30)), tc(c))); const ring = new THREE.Mesh(pg('lr', () => new THREE.TorusGeometry(2, 0.35, 8, 30)), tc(0xffffff)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.46; o.add(ring); o.rotation.x = Math.PI / 2; return o; },
+    choc: () => { const o = new THREE.Group(); o.add(new THREE.Mesh(pg('cb', () => new THREE.BoxGeometry(6, 0.9, 10)), tc(0x5a3220)));
+      const seg = new THREE.InstancedMesh(pg('cs', () => roundedBox(2.5, 0.6, 2.2, 0.25, 3)), tc(0x6e3d27), 8), mm = new THREE.Matrix4();
+      for (let i = 0; i < 8; i++) { mm.makeTranslation((i % 2 - 0.5) * 2.8, 0.6, (Math.floor(i / 2) - 1.5) * 2.4); seg.setMatrixAt(i, mm); } o.add(seg);
+      const wrap = new THREE.Mesh(pg('cw', () => new THREE.BoxGeometry(6.2, 1.2, 3.6)), tc(0xc77dff)); wrap.position.z = 4; o.add(wrap); return o; },
+    mouse: () => { const o = new THREE.Group(); const b = new THREE.Mesh(pg('ms', () => new THREE.SphereGeometry(3, 20, 14)), tc(0xf2f2f2)); b.scale.set(0.8, 0.45, 1.25); o.add(b);
+      const wh = new THREE.Mesh(pg('mw', () => new THREE.CylinderGeometry(0.35, 0.35, 0.5, 12)), tc(0x3a4152)); wh.rotation.z = Math.PI / 2; wh.position.set(0, 1.35, -1.6); o.add(wh); return o; },
+    mug: (c) => { const o = new THREE.Group(); o.add(new THREE.Mesh(pg('mg', () => new THREE.CylinderGeometry(2.2, 2, 4.4, 24)), tc(c)));
+      const h = new THREE.Mesh(pg('mh', () => new THREE.TorusGeometry(1.3, 0.38, 8, 20)), tc(c)); h.position.x = 2.3; o.add(h);
+      const cof = new THREE.Mesh(pg('mc', () => new THREE.CylinderGeometry(1.95, 1.95, 0.1, 24)), tc(0x5a3220)); cof.position.y = 1.9; o.add(cof); return o; },
+    crystal: (c) => new THREE.Mesh(pg('cr', () => new THREE.OctahedronGeometry(3, 0)), tc(c)),
+    planet: (c) => { const o = new THREE.Group(); o.add(new THREE.Mesh(pg('pl', () => new THREE.SphereGeometry(3.4, 22, 16)), tc(c)));
+      const ring = new THREE.Mesh(pg('pr', () => new THREE.TorusGeometry(5, 0.35, 6, 40)), tc(0xffd36b)); ring.rotation.x = 1.2; o.add(ring); return o; },
+    rock: (c) => new THREE.Mesh(pg('rk', () => new THREE.DodecahedronGeometry(3, 0)), tc(c))
+  };
+  const set = {
+    candy: [() => make.cookie(), () => make.donut(0xff9cc4), () => make.lolly(0xff7fb0), () => make.choc(), () => make.donut(0xf3e2c8), () => make.lolly(0xc77dff)],
+    retro: [() => make.mouse(), () => make.mug(0xe2552c), () => make.mug(0x7a8f5a), () => make.cookie()],
+    neon: [() => make.crystal(0xff3bd2), () => make.crystal(0x22c6e0), () => make.mouse()],
+    ice: [() => make.crystal(0xbfeaff), () => make.crystal(0xffffff), () => make.mug(0x3b7de0)],
+    lava: [() => make.rock(0x3d2a26), () => make.crystal(0xff5a1f), () => make.rock(0x2e2a2a)],
+    space: [() => make.planet(0x6a4fd6), () => make.planet(0x22c6e0), () => make.crystal(0xffc83d), () => make.rock(0x8f96a3)]
+  }[th];
+  for (let i = 0; i < 6; i++) put(set[Math.floor(R() * set.length)](), i % 2 ? 1 : -1, -10 + R() * 22, z0 - 4 - i * (HALL_LEN / 6));
+  return spin;
 }
 function keyDeco(M, z) {
   const W = KEY_WORLDS[M.genWorld % KEY_WORLDS.length], side = Math.random() < 0.5 ? -1 : 1, g = new THREE.Group(); g.userData.keep = true;
@@ -6184,6 +6224,28 @@ function keyDeco(M, z) {
 // Gleiche Keycaps einer Reihe werden zusammen gezeichnet (schnell, auch wenn es sehr viele sind).
 const KEY_W = 7; // Tasten pro Reihe (Parcours-Breite)
 const keyMat4 = new THREE.Matrix4();
+function keycapGeo(w, h, d, r = 0.24) {
+  const k = 'kc' + w.toFixed(2) + '|' + h.toFixed(2) + '|' + d.toFixed(2); keycapGeo.c = keycapGeo.c || new Map();
+  if (keycapGeo.c.has(k)) return keycapGeo.c.get(k);
+  const g = roundedBox(w, h, d, Math.min(r, w / 3, d / 3, h / 3)).clone(), pos = g.attributes.position;
+  const ins = Math.min(0.3, Math.min(w, d) * 0.13); // oben ringsum so viel schmaler, wie ein echter Keycap
+  for (let i = 0; i < pos.count; i++) { const t = (pos.getY(i) + h / 2) / h; pos.setX(i, pos.getX(i) * (1 - 2 * ins * t / w)); pos.setZ(i, pos.getZ(i) * (1 - 2 * ins * t / d)); }
+  g.computeVertexNormals(); keycapGeo.c.set(k, g); return g;
+}
+// Wand aus vielen kleinen Tasten (Bild), passend zum gewählten Farbset
+function keyWallMat(S, w, h) {
+  const tex0 = canvasTex('kwall-' + S.id, 256, (g, n) => {
+    g.fillStyle = hexStr(S.case); g.fillRect(0, 0, n, n); const c = [S.alpha[0][0], S.alpha[1][0], S.mod[0][0], S.alpha[0][0], S.mod[1][0], S.alpha[0][0]];
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      const col = c[(x * 3 + y * 5) % c.length], px = x * 64 + 5, py = y * 64 + 5;
+      g.fillStyle = hexStr(new THREE.Color(col).multiplyScalar(0.72).getHex()); g.beginPath(); g.roundRect(px, py, 54, 54, 9); g.fill();
+      g.fillStyle = hexStr(col); g.beginPath(); g.roundRect(px + 6, py + 4, 42, 40, 8); g.fill();
+    }
+  });
+  const k = 'kwm' + S.id + '|' + w.toFixed(1) + '|' + h.toFixed(1); keyWallMat.c = keyWallMat.c || new Map();
+  if (!keyWallMat.c.has(k)) { const t = tex0.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(1, w / 4.8), Math.max(1, h / 4.8)); keyWallMat.c.set(k, new THREE.MeshToonMaterial({ gradientMap: gradMap, map: t })); }
+  return keyWallMat.c.get(k);
+}
 function keyGeo(k, make) { keyGeo.c = keyGeo.c || new Map(); if (!keyGeo.c.has(k)) keyGeo.c.set(k, make()); return keyGeo.c.get(k); }
 function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1, extras = null) {
   const W = keySet(), total = keys.reduce((s, k) => s + k[0], 0), d = KU * depth; // Keycaps im gewählten Farbset
@@ -6213,14 +6275,20 @@ function keyRow(M, cx, top, z, keys, type = 'normal', depth = 1, extras = null) 
   }
   const mm = new THREE.Matrix4();
   for (const b of byCol.values()) {
-    const im = new THREE.InstancedMesh(keyGeo('cap' + b.w.toFixed(2) + '|' + b.dd.toFixed(2), () => roundedBox(b.w, b.h, b.dd, 0.24)), tc(b.col), b.list.length);
+    const im = new THREE.InstancedMesh(keycapGeo(b.w, b.h, b.dd), tc(b.col), b.list.length);
     b.list.forEach((k, i) => { k.im = im; k.ii = i; mm.makeTranslation(k.kx, -k.h / 2, 0); im.setMatrixAt(i, mm); });
     im.instanceMatrix.needsUpdate = true; g.add(im); row.inst.push(im);
   }
   // Aufbauten auf der Reihe: Hürden, Wände, Pfosten und Schilder
   for (const e of extras || []) {
     if (e.sign) { const sg = sign2(e.sign, e.sw || 7, e.sh || 1.5, e.bg || '#1d2a44', e.fg || '#ffc83d'); sg.position.set(e.x || 0, e.y, e.z || 0); g.add(sg); continue; }
-    const m = new THREE.Mesh(keyGeo('ex' + e.w.toFixed(2) + '|' + e.h.toFixed(2) + '|' + e.d.toFixed(2), () => roundedBox(e.w, e.h, e.d, Math.min(0.22, e.w / 3, e.d / 3))), tc(e.col)); m.position.set(e.x, e.h / 2, 0); g.add(m);
+    let m;
+    if (e.style === 'wall') m = new THREE.Mesh(keyGeo('exb' + e.w.toFixed(2) + '|' + e.h.toFixed(2) + '|' + e.d.toFixed(2), () => new THREE.BoxGeometry(e.w, e.h, e.d)), keyWallMat(W, e.w, e.h));
+    else if (e.style === 'cap') {
+      m = new THREE.Mesh(keycapGeo(e.w, e.h, e.d, 0.4), tc(e.col));
+      if (e.label) { const lw = Math.min(e.w, e.d) * 0.5, pl = new THREE.Mesh(keyPlaneGeo(lw, lw), keyLetterMat(e.label, e.text || '#ffffff')); pl.rotation.x = -Math.PI / 2; pl.position.y = e.h / 2 + 0.02; m.add(pl); }
+    } else m = new THREE.Mesh(keyGeo('ex' + e.w.toFixed(2) + '|' + e.h.toFixed(2) + '|' + e.d.toFixed(2), () => roundedBox(e.w, e.h, e.d, Math.min(0.22, e.w / 3, e.d / 3))), tc(e.col));
+    m.position.set(e.x, e.h / 2, 0); g.add(m);
     const so = { mesh: new THREE.Object3D(), kind: 'solid', w: e.w, h: e.h, d: e.d, box: new THREE.Box3() }; so.mesh.position.set(cx + e.x, top + e.h / 2, z); updateBox(so); solids.push(so); row.walls.push(so);
     if (e.mv) { row.movers.push({ m, so, e, ox: 0, oy: 0 }); }
     if (e.gate) { row.gate = { m, so, need: e.gate }; if (keyState().steps >= e.gate) { so.off = true; m.visible = false; } }
@@ -6251,7 +6319,7 @@ function keyStagePlan(w, s) {
   const row = (keys, o = {}) => rows.push(Object.assign({ keys }, o)), plain = (o) => row(alphaKeys(N), o);
   const L = n => alphaKeys(n);
   const deco = () => { const q = r(); return q < 0.1 ? [[1, 'STRG', 'm'], [1, 'ALT', 'm'], [3, 'SPACE', 'm'], [1, 'ALT', 'm'], [1, 'STRG', 'm']] : q < 0.18 ? '1234567'.split('').map(c => [1, c, 'a']) : q < 0.26 ? [[1, 'ESC', 'x'], ...Array.from({ length: 6 }, (_, i) => [1, 'F' + (i + 1), 'm'])] : q < 0.34 ? [[1.5, 'SHIFT', 'm'], ...L(4), [1.5, 'SHIFT', 'm']] : q < 0.42 ? [[1.5, 'TAB', 'm'], ...L(4), [1.5, 'ENTER', 'x']] : L(N); };
-  const arch = (text, bg, fg) => [{ x: -full / 2 + 0.35, w: 0.5, h: 6.2, d: 0.5, col: wallC }, { x: full / 2 - 0.35, w: 0.5, h: 6.2, d: 0.5, col: wallC }, { sign: text, y: 5.6, sw: Math.min(full - 1.4, 8), bg, fg }];
+  const arch = (text, bg, fg) => [{ x: -full / 2 + 0.35, w: 0.5, h: 9.4, d: 0.5, col: wallC }, { x: full / 2 - 0.35, w: 0.5, h: 9.4, d: 0.5, col: wallC }, { sign: text, y: 8.8, sw: Math.min(full - 1.4, 8), bg, fg }];
   const gapRows = () => 3 + Math.floor(r() * 2);
   // Start der Etappe = Checkpoint
   row(Array.from({ length: N }, () => [1, '', 'c']), { cp: s, extras: arch(s ? 'ETAPPE ' + (s + 1) : 'WELT ' + (w + 1) + ' · LOS!', '#2bb673', '#fffdf6') });
@@ -6272,8 +6340,8 @@ function keyStagePlan(w, s) {
       for (let j = 0; j < 4; j++) row(deco());
     } else if (t === 'climb') { // Kletterwand aus gestapelten Tastaturen: hoch, oben drüber, runterspringen
       const hs = [1.3, 2.6, 3.9, 5.2], side = r() < 0.5 ? -1 : 1;
-      hs.forEach((h, j) => { const cx = side * (j % 2 ? -1 : 1) * full * 0.22; plain({ extras: [{ x: cx, w: 2.6 * KU, h, d: KU - 0.2, col: j % 2 ? blockC : S.mod[0][0] }] }); });
-      plain({ extras: [{ x: 0, w: full, h: 5.6, d: KU - 0.2, col: wallC }] }); row(deco()); row(deco());
+      hs.forEach((h, j) => { const cx = side * (j % 2 ? -1 : 1) * full * 0.22; plain({ extras: [{ x: cx, w: 2.6 * KU, h, d: KU - 0.2, col: j % 2 ? blockC : S.mod[0][0], style: 'cap', label: '' + (j + 1) }] }); });
+      plain({ extras: [{ x: 0, w: full, h: 5.6, d: KU - 0.2, col: wallC, style: 'wall' }] }); row(deco()); row(deco());
     } else if (t === 'conveyor') { // Gegen-Laufband: schiebt dich zurück, mit mehr Speed kommst du schneller durch
       const k = 3 + Math.floor(d * 4 + r() * 2), v = 5 + d * 9;
       row(deco(), { extras: [{ sign: 'GEGEN-LAUFBAND', y: 3.4, sw: 6, sh: 1, bg: '#1d2a44', fg: '#ffffff' }] });
@@ -6281,35 +6349,35 @@ function keyStagePlan(w, s) {
       row(deco());
     } else if (t === 'combo') { // Schiebe-Wand und Stampf-Tasten zusammen
       const ww = full * 0.45;
-      plain({ extras: [{ x: 0, w: ww, h: 3.4, d: 0.8, col: blockC, mv: { ax: 'x', amp: (full - ww) / 2, sp: 1.3 + d, ph: r() * 6.28 } }] }); row(deco());
-      const a = Math.floor(r() * (N - 1)); plain({ extras: [{ x: -full / 2 + (a + 1) * KU, w: 2 * KU - 0.2, h: 3, d: KU - 0.2, col: blockC, mv: { ax: 'y', amp: 3, sp: 1.6 + d, ph: r() * 6.28 } }] });
+      plain({ extras: [{ x: 0, w: ww, h: 3.4, d: 1.4, col: blockC, style: 'cap', mv: { ax: 'x', amp: (full - ww) / 2, sp: 1.3 + d, ph: r() * 6.28 } }] }); row(deco());
+      const a = Math.floor(r() * (N - 1)); plain({ extras: [{ x: -full / 2 + (a + 1) * KU, w: 2 * KU - 0.2, h: 3, d: KU - 0.2, col: blockC, style: 'cap', label: KEY_LETTERS[(a * 5) % 26], mv: { ax: 'y', amp: 3, sp: 1.6 + d, ph: r() * 6.28 } }] });
       row(deco()); row(deco());
     } else if (t === 'maze') { // kleines Labyrinth: Wände mit Lücke wechselnd links und rechts, eng hintereinander
-      const k = 4 + Math.floor(d * 3); for (let j = 0; j < k; j++) { const left = j % 2 === 0, gwid = 1; const ex = [left ? { x: full / 2 - (N - gwid) * KU / 2, w: (N - gwid) * KU, h: 3.4, d: 0.8, col: wallC } : { x: -full / 2 + (N - gwid) * KU / 2, w: (N - gwid) * KU, h: 3.4, d: 0.8, col: wallC }]; plain({ extras: ex }); row(deco()); }
+      const k = 4 + Math.floor(d * 3); for (let j = 0; j < k; j++) { const left = j % 2 === 0, gwid = 1; const ex = [left ? { x: full / 2 - (N - gwid) * KU / 2, w: (N - gwid) * KU, h: 3.4, d: 0.8, col: wallC, style: 'wall' } : { x: -full / 2 + (N - gwid) * KU / 2, w: (N - gwid) * KU, h: 3.4, d: 0.8, col: wallC, style: 'wall' }]; plain({ extras: ex }); row(deco()); }
       row(deco());
     }
     else if (t === 'walls') {
       const k = 2 + Math.floor(r() * 2 + d * 2), gw = d > 0.5 ? 1 : 2;
       for (let j = 0; j < k; j++) {
         const gi = Math.floor(r() * (N - gw + 1)), rg = N - gi - gw, ex = [];
-        if (gi > 0) ex.push({ x: -full / 2 + gi * KU / 2, w: gi * KU, h: 3.4, d: 0.8, col: wallC });
-        if (rg > 0) ex.push({ x: full / 2 - rg * KU / 2, w: rg * KU, h: 3.4, d: 0.8, col: wallC });
+        if (gi > 0) ex.push({ x: -full / 2 + gi * KU / 2, w: gi * KU, h: 3.4, d: 0.8, col: wallC, style: 'wall' });
+        if (rg > 0) ex.push({ x: full / 2 - rg * KU / 2, w: rg * KU, h: 3.4, d: 0.8, col: wallC, style: 'wall' });
         plain({ extras: ex }); for (let q = gapRows(); q > 0; q--) row(deco());
       }
     } else if (t === 'slide') { // Schiebe-Wand: fährt hin und her, mal ist links, mal rechts frei
       const k = 2 + Math.floor(r() * 2 + d * 1.5), ww = full * (0.5 + d * 0.15);
-      for (let j = 0; j < k; j++) { plain({ extras: [{ x: 0, w: ww, h: 3.4, d: 0.8, col: blockC, mv: { ax: 'x', amp: (full - ww) / 2, sp: 1.1 + d * 1.2, ph: r() * 6.28 } }] }); for (let q = gapRows(); q > 0; q--) row(deco()); }
+      for (let j = 0; j < k; j++) { plain({ extras: [{ x: 0, w: ww, h: 3.4, d: 1.4, col: blockC, style: 'cap', mv: { ax: 'x', amp: (full - ww) / 2, sp: 1.1 + d * 1.2, ph: r() * 6.28 } }] }); for (let q = gapRows(); q > 0; q--) row(deco()); }
     } else if (t === 'rise') { // Stampf-Tasten: fahren aus dem Boden hoch und wieder runter
       const k = 3 + Math.floor(r() * 2 + d * 3);
       for (let j = 0; j < k; j++) {
         const a = Math.floor(r() * (N - 1)); let b2 = Math.floor(r() * (N - 1)); if (Math.abs(b2 - a) < 2) b2 = (a + 3) % (N - 1);
-        const ex = [a, b2].map((c, q) => ({ x: -full / 2 + (c + 1) * KU, w: 2 * KU - 0.2, h: 3, d: KU - 0.2, col: blockC, mv: { ax: 'y', amp: 3, sp: 1.4 + d * 1.2, ph: r() * 6.28 + q * 2 } }));
+        const ex = [a, b2].map((c, q) => ({ x: -full / 2 + (c + 1) * KU, w: 2 * KU - 0.2, h: 3, d: KU - 0.2, col: blockC, style: 'cap', label: KEY_LETTERS[(c * 7 + q) % 26], mv: { ax: 'y', amp: 3, sp: 1.4 + d * 1.2, ph: r() * 6.28 + q * 2 } }));
         plain({ extras: ex }); row(deco());
       }
     } else if (t === 'spring') {
       const c = Math.floor(N / 2);
       row(Array.from({ length: N }, (_, i) => Math.abs(i - c) <= 1 ? [1, '^', 'b'] : [1, KEY_LETTERS[(i * 5 + s) % 26], 'a']));
-      plain({ extras: [{ x: 0, w: full, h: 4.2 + d, d: 1.2, col: wallC }] }); for (let q = gapRows(); q > 0; q--) row(deco());
+      plain({ extras: [{ x: 0, w: full, h: 4.2 + d, d: 1.2, col: wallC, style: 'wall' }] }); for (let q = gapRows(); q > 0; q--) row(deco());
     }
   }
   // Tempo-Tor am Ende jeder dritten Etappe: geht erst auf, wenn du genug Tempo hast. Davor ein Laufband zum Trainieren.
@@ -6530,6 +6598,10 @@ Object.assign(MINI, {
       for (let i = M.coins.length - 1; i >= 0; i--) { const c = M.coins[i]; if (c.z > P.pos.z + 35) { world.remove(c.m); M.coins.splice(i, 1); } }
       for (let i = M.decos.length - 1; i >= 0; i--) { const d = M.decos[i]; if (d.z > P.pos.z + 70) { world.remove(d.g); M.decos.splice(i, 1); } }
       for (let i = M.halls.length - 1; i >= 0; i--) { const h = M.halls[i]; if (h.z - HALL_LEN > P.pos.z + 60) { world.remove(h.g); M.halls.splice(i, 1); } }
+      for (const h of M.halls) if (h.spin && Math.abs(h.z - P.pos.z) < 140) for (const o of h.spin) o.rotation.y += o.userData.sp * dt;
+      // Speed-Gefühl: bei schnellem Rennen zieht die Kamera weiter auf
+      const fovT = 70 + (live && Math.hypot(P.vel.x, P.vel.z) > SPEED * 1.05 ? Math.min(16, (runMul - 1) * 14) : 0);
+      if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
       mgCoins(M.coins, dt, live, 2);
       for (const c of M.coins) if (c.taken && !c.counted) { c.counted = true; keyPoints(10, new V3(c.x, c.y + 0.5, c.z)); }
       if (live && !M.finished && P.pos.z < LOBBY.z0) M.t += dt; // Stoppuhr läuft ab dem START-Tor
@@ -7304,7 +7376,7 @@ function showBest() { const b = store.get('klotzwelt-bestzeit', null); $('best')
 function showMenu() {
   { const bn = document.getElementById('mgBanner'); if (bn) bn.style.opacity = 0; }
   if (['skate', 'fight', 'blaster', 'tag'].includes(lastGame) || isRace(lastGame)) { avatar.rotation.z = 0; rebuildAvatar(); }
-  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; runInPlace = false; keyAudioSession(false); $('keySndBtn').hidden = true; $('keyTimeBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
+  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; runInPlace = false; if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); } keyAudioSession(false); $('keySndBtn').hidden = true; $('keyTimeBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
   mode = 'menu';
   document.body.className = 'menu';
   $('home').hidden = false; $('hud').hidden = true; $('win').hidden = true;
