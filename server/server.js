@@ -425,6 +425,17 @@ function handle(c, m) {
       return notice(c, '„' + oldName + '“ heißt jetzt „' + newName + '“.');
     }
     case 'adminList': if (isAdminU(c.user) || canBanU(c.user)) send(c, adminData()); return;
+    case 'countdown': {
+      // Countdown vom Gründer (z. B. „Admin Abuse in 1h 38m“), alle sehen ihn klein oben im Bild
+      if (!D().owner || D().owner !== c.user) return err(c, 'Einen Countdown darf nur der Gründer starten.');
+      const title = (str(m.title, 40) || '').replace(/\s+/g, ' ').trim(), min = num(m.minutes, 0, 7 * 24 * 60, 0);
+      if (m.off || !title) delete D().countdown;
+      else { if (!(min >= 1)) return err(c, 'Gib an, in wie vielen Minuten es losgeht.'); D().countdown = { title, end: now() + Math.round(min * 60e3), by: users[c.user].name }; }
+      db.save();
+      const msg = D().countdown ? Object.assign({ t: 'countdown', now: now() }, D().countdown) : { t: 'countdown', title: '', now: now() };
+      for (const x of clients) send(x, msg);
+      return notice(c, D().countdown ? 'Der Countdown läuft jetzt bei allen.' : 'Der Countdown wurde beendet.');
+    }
     case 'announce': {
       // Nachricht vom Gründer an alle (auch an alle, die später online kommen, 3 Tage lang)
       if (!D().owner || D().owner !== c.user) return err(c, 'Nachrichten an alle darf nur der Gründer schreiben.');
@@ -577,6 +588,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32 * 1024, ve
 wss.on('connection', (ws, req) => {
   const c = { ws, id: nextId++, user: null, room: null, state: null, party: null, count: 0, alive: true, ip: String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() };
   clients.add(c);
+  const cd = dbReady && D().countdown; if (cd && now() < cd.end + 15 * 60e3) send(c, Object.assign({ t: 'countdown', now: now() }, cd));
   const an = dbReady && D().announce; if (an && now() - an.at < 3 * 864e5) send(c, Object.assign({ t: 'announce', look: D().users[D().owner] ? lookOf(D().owner) : null }, an));
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => { let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return; if (!dbReady) return err(c, 'Der Server startet noch. Bitte kurz warten und neu laden.'); handle(c, m); });
