@@ -167,6 +167,22 @@ html[data-device="phone"] #announce .anText { font-size: 15px; }
 @keyframes cdPulse { 50% { transform: scale(1.12); } }
 html[data-device="phone"] #cdown .cdT { font-size: 16px; -webkit-text-stroke-width: 2px; }
 html[data-device="phone"] #cdown .cdV { font-size: 19px; -webkit-text-stroke-width: 2px; }
+#poll { position: fixed; z-index: 8; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#poll[hidden] { display: none; }
+#poll .pQ { background: rgba(29, 42, 68, .72); color: var(--paper); font-weight: 800; font-size: 17px; padding: 5px 14px; border-radius: 8px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+#poll .pBarRow { display: flex; align-items: center; gap: 8px; width: 100%; }
+#poll .pN { font-family: var(--display); color: var(--paper); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; font-size: 15px; min-width: 34px; font-variant-numeric: tabular-nums; }
+#poll .pN.r { text-align: right; }
+#poll .pBar { flex: 1; height: 18px; display: flex; border: 3px solid var(--ink); border-radius: 4px; overflow: hidden; background: #c9d1de; }
+#poll .pBar i { display: block; height: 100%; transition: width .35s ease; }
+#poll .pOpts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#poll .pOpt { font-family: var(--display); font-size: 17px; color: var(--paper); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; border: 3px solid var(--ink); border-radius: 4px; padding: 5px 16px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
+#poll .pOpt[aria-pressed="true"] { outline: 3px solid var(--paper); outline-offset: -6px; }
+#poll .pOpt:disabled { cursor: default; opacity: .75; }
+#poll .pOpt.win { opacity: 1; transform: scale(1.08); }
+html[data-device="phone"] #poll .pQ { font-size: 14px; padding: 3px 10px; }
+html[data-device="phone"] #poll .pOpt { font-size: 14px; padding: 3px 11px; }
+html[data-device="phone"] #poll .pBar { height: 13px; }
 #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
 #banPanel, #fsHelp, #pausePanel, #settingsPanel, #vehPanel, #wshopPanel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px; width: min(360px, calc(100% - 32px)); max-height: min(70%, 520px); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
@@ -541,7 +557,11 @@ html.introOn, html.introOn body { background: #111a2e; }
 #banNote .bnWhy { background: #ffe1dd; border: 2px solid var(--bad); border-radius: 10px; padding: 8px 10px; color: var(--bad); font-weight: 800; }
 #banAsk, #annAsk { text-align: left; }
 #annAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(420px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; }
-#annAsk[hidden], #cdAsk[hidden] { display: none; }
+#annAsk[hidden], #cdAsk[hidden], #pollAsk[hidden] { display: none; }
+#pollAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(440px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; text-align: left; }
+#pollAsk h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
+#pollAsk .paOpts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#pollAsk .row { display: flex; gap: 8px; } #pollAsk .row .btn { flex: 1; padding: 10px; }
 #cdAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(440px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; text-align: left; }
 #cdAsk h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
 #cdAsk .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -750,6 +770,7 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
 </div>
 
 <div id="toast"></div>
+<div id="poll" hidden role="region" aria-label="Abstimmung"><div class="pQ" id="pQ"></div><div class="pBarRow"><span class="pN" id="pN0"></span><div class="pBar" id="pBar"></div><span class="pN r" id="pN1"></span></div><div class="pOpts" id="pOpts"></div></div>
 <div id="cdown" hidden aria-live="off"><div class="cdT" id="cdT"></div><div class="cdV" id="cdV"></div></div>
 <div id="announce" class="panel" role="status" aria-live="polite" hidden><img id="anHead" alt="" width="64" height="64" hidden><div style="flex:1;min-width:0"><div class="anTitle" id="anTitle">Nachricht vom Gründer</div><div class="anText" id="anText"></div></div><button class="btn" type="button" id="anClose">OK</button></div>
 <div id="hurt"></div>
@@ -792,6 +813,14 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
   <div class="row" style="align-items:center"><span class="small" style="flex:none">In</span><input id="cdaMin" class="field" inputmode="numeric" placeholder="Minuten" aria-label="In wie vielen Minuten" style="min-width:0"><span class="small" style="flex:none">oder um</span><input id="cdaTime" class="field" type="time" aria-label="Uhrzeit" style="min-width:0"></div>
   <div class="chips" id="cdaMins"><button type="button" class="chip" data-m="5">5 Min.</button><button type="button" class="chip" data-m="15">15 Min.</button><button type="button" class="chip" data-m="30">30 Min.</button><button type="button" class="chip" data-m="60">1 Std.</button><button type="button" class="chip" data-m="120">2 Std.</button></div>
   <div class="row"><button class="btn" id="cdaNo" type="button">Abbrechen</button><button class="btn" id="cdaOff" type="button" hidden>Beenden</button><button class="btn go" id="cdaYes" type="button">Starten</button></div>
+</div>
+<div id="pollAsk" class="panel" hidden role="dialog" aria-labelledby="paTitle">
+  <h2 id="paTitle">Abstimmung für alle</h2>
+  <input id="paQ" class="field" maxlength="80" placeholder="Frage, z. B. Welches Spiel als Nächstes?" aria-label="Frage" autocomplete="off">
+  <div class="paOpts"><input class="field paO" maxlength="24" placeholder="Antwort 1" aria-label="Antwort 1" autocomplete="off"><input class="field paO" maxlength="24" placeholder="Antwort 2" aria-label="Antwort 2" autocomplete="off"><input class="field paO" maxlength="24" placeholder="Antwort 3 (freiwillig)" aria-label="Antwort 3" autocomplete="off"><input class="field paO" maxlength="24" placeholder="Antwort 4 (freiwillig)" aria-label="Antwort 4" autocomplete="off"></div>
+  <div class="label" style="margin:0">Wie lange?</div>
+  <div class="seg" id="paSec"><button type="button" data-s="30" aria-pressed="false">30 s</button><button type="button" data-s="60" aria-pressed="true">1 Min.</button><button type="button" data-s="120" aria-pressed="false">2 Min.</button><button type="button" data-s="300" aria-pressed="false">5 Min.</button></div>
+  <div class="row"><button class="btn" id="paNo" type="button">Abbrechen</button><button class="btn" id="paOff" type="button" hidden>Beenden</button><button class="btn go" id="paYes" type="button">Starten</button></div>
 </div>
 <div id="fsHelp" class="panel" hidden role="dialog" aria-labelledby="fsTitle">
   <h2 id="fsTitle">Vollbild</h2>
@@ -2580,7 +2609,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-21.3';
+const BUILD = '2026-12-21.4';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -3051,6 +3080,9 @@ ${banSect()}
     <form id="fAnn" class="sect"><textarea id="anInput" class="field" maxlength="200" rows="2" placeholder="Was sollen alle lesen?" aria-label="Nachricht an alle" style="resize:vertical;min-height:56px"></textarea>
       <div class="row" style="gap:6px"><button class="btn go" type="submit">An alle senden</button>${NET.announce ? '<button class="btn" type="button" id="anDel">Nachricht entfernen</button>' : ''}</div></form>
     <p class="small">${NET.announce ? 'Gerade zu sehen: „' + esc(NET.announce.text) + '“. ' : ''}Alle, die online sind, sehen die Nachricht sofort oben im Bild. Wer in den nächsten 3 Tagen online kommt, sieht sie auch.</p>
+    <div class="label">Abstimmung für alle (nur Gründer)</div>
+    <p class="small">${PL.p && !PL.p.done ? 'Läuft gerade: „' + esc(PL.p.q) + '“. ' : ''}Alle sehen oben die Frage mit Balken und stimmen mit einem Tipp ab. Im Spiel geht das auch über den Knopf „Abstimmung“.</p>
+    <div class="row" style="gap:6px;justify-content:flex-start"><button class="btn go" type="button" id="plOpen">Abstimmung starten</button>${PL.p && !PL.p.done ? '<button class="btn" type="button" id="plStop">Beenden</button>' : ''}</div>
     <div class="label">Countdown für alle (nur Gründer)</div>
     <p class="small">${NET.countdown ? 'Läuft gerade: „' + esc(NET.countdown.title) + '“. ' : ''}Zeigt allen klein oben im Bild zum Beispiel „ADMIN ABUSE IN: 1h 38m“. Im Spiel geht das auch über den Knopf „Countdown“.</p>
     <div class="row" style="gap:6px;justify-content:flex-start"><button class="btn go" type="button" id="cdOpen">${NET.countdown ? 'Ändern' : 'Countdown starten'}</button>${NET.countdown ? '<button class="btn" type="button" id="cdStop">Beenden</button>' : ''}</div>
@@ -3083,6 +3115,8 @@ ${banSect()}
   const which2 = e => (e.submitter && e.submitter.dataset) || {};
   if ($('fAnn')) $('fAnn').onsubmit = e => { e.preventDefault(); const t = $('anInput').value.replace(/\s+/g, ' ').trim(); if (!t) { NET.msg = 'Schreib zuerst eine Nachricht.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'announce', text: t }); $('anInput').value = ''; };
   if ($('cdOpen')) $('cdOpen').onclick = openCdAsk;
+  if ($('plOpen')) $('plOpen').onclick = openPollAsk;
+  if ($('plStop')) $('plStop').onclick = () => netSend({ t: 'pollStop' });
   if ($('cdStop')) $('cdStop').onclick = () => netSend({ t: 'countdown', off: true });
   if ($('anDel')) $('anDel').onclick = () => netSend({ t: 'announce', text: '' });
   if ($('anInput')) $('anInput').addEventListener('keydown', e => e.stopPropagation());
@@ -3140,7 +3174,7 @@ function renderAdminBar() {
       }
     }
   }
-  if (NET.me && NET.me.owner && NET.open) { const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = 'Nachricht'; onTap(nb, openAnnAsk); bar.appendChild(nb); const cb = document.createElement('button'); cb.className = 'btn'; cb.textContent = 'Countdown'; onTap(cb, openCdAsk); bar.appendChild(cb); }
+  if (NET.me && NET.me.owner && NET.open) { const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = 'Nachricht'; onTap(nb, openAnnAsk); bar.appendChild(nb); const cb = document.createElement('button'); cb.className = 'btn'; cb.textContent = 'Countdown'; onTap(cb, openCdAsk); bar.appendChild(cb); const pb = document.createElement('button'); pb.className = 'btn'; pb.textContent = 'Abstimmung'; onTap(pb, openPollAsk); bar.appendChild(pb); }
   if (!canBan()) return;
   const g = currentGame(), n = adminData.bans[g].length + ((NET.admin && NET.admin.bans[g]) || []).length;
   const lb = document.createElement('button'); lb.className = 'btn';
@@ -7142,7 +7176,72 @@ function cdPlace() {
   if (mode === 'menu') { const pn = $('sheet'); const pl = pn ? pn.getBoundingClientRect().left : 0, l = pl > innerWidth * 0.3 ? pl : innerWidth; el.style.left = Math.round(Math.max(el.offsetWidth / 2 + 10, l / 2)) + 'px'; el.style.top = ''; }
   else el.style.left = '';
 }
+// im Menü: Abstimmung links über der Spielwelt, unter dem Countdown
+function pollPlace() {
+  const el = $('poll'); if (el.hidden || mode !== 'menu') return;
+  const pn = $('sheet'), pl = pn ? pn.getBoundingClientRect().left : 0, wide = pl > innerWidth * 0.3;
+  el.style.width = wide ? Math.min(520, pl - 28) + 'px' : ''; el.style.left = wide ? Math.round(pl / 2) + 'px' : '';
+  const cd = $('cdown'); el.style.top = (!cd.hidden ? Math.round(cd.getBoundingClientRect().bottom + 8) : 70) + 'px';
+}
+setInterval(pollPlace, 300);
 setInterval(cdTick, 500);
+// Abstimmung vom Gründer: Frage, Balken mit den Stimmen, Knöpfe zum Abstimmen
+const POLL_COL = ['#f5c518', '#e2453c', '#3b7de0', '#2fbf6b'];
+const PL = { p: null, off: 0, mine: null, hideT: 0 };
+function pollShow(m) {
+  clearTimeout(PL.hideT);
+  if (!m || !m.id) { PL.p = null; $('poll').hidden = true; return; }
+  const fresh = !PL.p || PL.p.id !== m.id;
+  PL.p = m; PL.off = (m.now || Date.now()) - Date.now();
+  if (fresh) { const sv = store.get('klotzwelt-stimme', null); PL.mine = sv && sv.id === m.id ? sv.i : null; }
+  const box = $('pOpts');
+  if (fresh || box.childElementCount !== m.opts.length) {
+    box.innerHTML = ''; $('pBar').innerHTML = '';
+    m.opts.forEach((o, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pOpt'; b.style.background = POLL_COL[i]; b.dataset.i = i;
+      onTap(b, () => pollVote(i)); box.appendChild(b);
+      const seg = document.createElement('i'); seg.style.background = POLL_COL[i]; $('pBar').appendChild(seg);
+    });
+  }
+  pollDraw(); $('poll').hidden = false;
+  if (m.done) PL.hideT = setTimeout(() => { $('poll').hidden = true; }, 10000);
+}
+function pollDraw() {
+  const m = PL.p; if (!m) return;
+  const tot = m.counts.reduce((a, b) => a + b, 0), two = m.opts.length === 2, mx = Math.max(...m.counts);
+  const left = Math.max(0, Math.ceil((m.end - (Date.now() + PL.off)) / 1000)), done = m.done || left <= 0;
+  const winners = m.opts.filter((o, i) => m.counts[i] === mx && mx > 0);
+  $('pQ').textContent = done ? m.q + ' · ' + (winners.length === 1 ? 'Gewonnen: ' + winners[0] : mx ? 'Gleichstand!' : 'Keine Stimmen') : m.q + ' (' + (left >= 60 ? Math.floor(left / 60) + 'm ' + String(left % 60).padStart(2, '0') + 's' : left + 's') + ')';
+  [...$('pBar').children].forEach((seg, i) => { seg.style.width = (tot ? m.counts[i] / tot * 100 : 100 / m.opts.length) + '%'; });
+  $('pN0').textContent = two ? m.counts[0].toLocaleString('de-DE') : ''; $('pN1').textContent = two ? m.counts[1].toLocaleString('de-DE') : '';
+  $('pN0').hidden = $('pN1').hidden = !two;
+  [...$('pOpts').children].forEach((b, i) => {
+    const t = m.opts[i] + (two ? '' : ' · ' + m.counts[i]); if (b.textContent !== t) b.textContent = t;
+    b.disabled = done; b.setAttribute('aria-pressed', String(PL.mine === i)); b.classList.toggle('win', done && m.counts[i] === mx && mx > 0);
+  });
+}
+function pollVote(i) {
+  const m = PL.p; if (!m || m.done || m.end - (Date.now() + PL.off) <= 0) return;
+  if (!NET.open) { toast('Abstimmen geht nur online'); return; }
+  if (PL.mine === i) return;
+  netSend({ t: 'pollVote', id: m.id, i }); PL.mine = i; store.set('klotzwelt-stimme', { id: m.id, i }); beep('equip'); pollDraw();
+}
+setInterval(() => { if (PL.p && !$('poll').hidden) pollDraw(); }, 500);
+function openPollAsk() {
+  $('pollAsk').hidden = false; $('paOff').hidden = !(PL.p && !PL.p.done);
+  resetInput(); if (document.pointerLockElement) document.exitPointerLock(); setTimeout(() => $('paQ').focus(), 50);
+}
+$('paSec').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('paSec').children) x.setAttribute('aria-pressed', String(x === b)); };
+$('paNo').onclick = () => { $('pollAsk').hidden = true; };
+$('paOff').onclick = () => { netSend({ t: 'pollStop' }); $('pollAsk').hidden = true; };
+$('paYes').onclick = () => {
+  const q = $('paQ').value.replace(/\s+/g, ' ').trim(), opts = [...document.querySelectorAll('#pollAsk .paO')].map(x => x.value.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (!q) { $('paQ').focus(); return; } if (opts.length < 2) { toast('Mindestens 2 Antworten'); return; }
+  const sb = $('paSec').querySelector('[aria-pressed="true"]');
+  netSend({ t: 'pollStart', q, opts, seconds: sb ? +sb.dataset.s : 60 }); $('pollAsk').hidden = true;
+  $('paQ').value = ''; document.querySelectorAll('#pollAsk .paO').forEach(x => { x.value = ''; });
+};
+document.querySelectorAll('#pollAsk .field').forEach(x => x.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('paNo').click(); }));
 function openCdAsk() {
   $('cdAsk').hidden = false; $('cdaOff').hidden = !CD.title; if (CD.title && !$('cdaName').value) $('cdaName').value = CD.title;
   resetInput(); if (document.pointerLockElement) document.exitPointerLock();
@@ -7222,6 +7321,8 @@ function netHandle(m) {
       NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!canBan() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
     case 'acctList': NET.acctList = m.list; NET.acctTotal = m.total; renderAdminIfOpen(); break;
     case 'acctInfo': if (m.acct) { NET.acct = m.acct; renderAdminIfOpen(); } else if (m.refresh) netSend({ t: 'acctInfo', name: m.refresh }); break;
+    case 'poll': { const was = PL.p ? PL.p.id + ':' + PL.p.done : ''; pollShow(m); if (was !== (PL.p ? PL.p.id + ':' + PL.p.done : '')) renderAdminIfOpen(); break; }
+    case 'pollMine': if (PL.p && PL.p.id === m.id) { PL.mine = m.i; pollDraw(); } break;
     case 'countdown': {
       CD.title = m.title || ''; CD.end = m.end || 0; CD.off = (m.now || Date.now()) - Date.now(); NET.countdown = CD.title ? { title: CD.title, end: CD.end } : null;
       $('cdown').classList.remove('now'); cdTick(); renderAdminIfOpen(); break;
@@ -7495,6 +7596,7 @@ function fitTopBar() {
     y = rectOf(st).bottom + 8;
   }
   const cdEl = $('cdown'); if (shown(cdEl)) { cdEl.style.top = Math.round(y) + 'px'; y = rectOf(cdEl).bottom + 8; }
+  const plEl = $('poll'); if (shown(plEl)) { plEl.style.left = ''; plEl.style.width = ''; plEl.style.top = Math.round(y) + 'px'; y = rectOf(plEl).bottom + 8; }
   // Start-Karte und Hinweis teilen sich denselben Platz (der Hinweis wartet, solange die Karte da ist)
   if (shown(gc)) { gc.style.top = Math.round(y) + 'px'; y = rectOf(gc).bottom + 10; }
   if (h) { h.style.top = Math.round(y) + 'px'; if (!h.classList.contains('gone') && h.textContent.trim() && shown(h)) y = rectOf(h).bottom + 10; }

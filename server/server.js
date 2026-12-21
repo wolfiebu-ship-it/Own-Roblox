@@ -156,6 +156,18 @@ function adminData() {
   const banners = Object.values(D().users).filter(x => x.banPerm).map(x => x.name);
   return { t: 'adminData', admins, bans, banners };
 }
+// Abstimmung vom Gründer: läuft nur im Speicher (höchstens 10 Minuten), jeder hat eine Stimme
+let poll = null, pollSendT = null, pollEndT = null;
+const pollMsg = () => poll && { t: 'poll', id: poll.id, q: poll.q, opts: poll.opts, counts: poll.counts, end: poll.end, by: poll.by, done: !!poll.done, now: now() };
+function pollBroadcast(soon) {
+  if (soon) { if (!pollSendT) pollSendT = setTimeout(() => { pollSendT = null; pollBroadcast(); }, 400); return; }
+  const m = pollMsg() || { t: 'poll', id: 0 }; for (const x of clients) send(x, m);
+}
+function pollFinish() {
+  if (!poll || poll.done) return;
+  poll.done = true; clearTimeout(pollEndT); pollBroadcast();
+  const id = poll.id; setTimeout(() => { if (poll && poll.id === id) poll = null; }, 12000);
+}
 function pushAdmins() { for (const [u, c] of online) if (isAdminU(u) || canBanU(u)) send(c, adminData()); }
 function meOf(u) {
   const usr = D().users[u];
@@ -425,6 +437,35 @@ function handle(c, m) {
       return notice(c, '„' + oldName + '“ heißt jetzt „' + newName + '“.');
     }
     case 'adminList': if (isAdminU(c.user) || canBanU(c.user)) send(c, adminData()); return;
+    case 'pollStart': {
+      if (!D().owner || D().owner !== c.user) return err(c, 'Abstimmungen darf nur der Gründer starten.');
+      const q = (str(m.q, 80) || '').replace(/\s+/g, ' ').trim();
+      const opts = (Array.isArray(m.opts) ? m.opts : []).map(o => (str(o, 24) || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 4);
+      if (!q) return err(c, 'Schreib eine Frage.');
+      if (opts.length < 2) return err(c, 'Es braucht mindestens 2 Antworten.');
+      const sec = Math.round(num(m.seconds, 10, 600, 60));
+      clearTimeout(pollEndT);
+      poll = { id: now(), q, opts, counts: opts.map(() => 0), votes: new Map(), end: now() + sec * 1000, by: users[c.user].name };
+      pollEndT = setTimeout(pollFinish, sec * 1000);
+      pollBroadcast();
+      return notice(c, 'Die Abstimmung läuft jetzt bei allen.');
+    }
+    case 'pollStop': {
+      if (!D().owner || D().owner !== c.user) return err(c, 'Das darf nur der Gründer.');
+      if (!poll) return;
+      if (m.remove) { clearTimeout(pollEndT); poll = null; pollBroadcast(); return notice(c, 'Die Abstimmung wurde entfernt.'); }
+      pollFinish(); return notice(c, 'Die Abstimmung wurde beendet.');
+    }
+    case 'pollVote': {
+      if (!poll || poll.done || m.id !== poll.id || now() > poll.end) return;
+      const i = Math.round(Number(m.i)); if (!(i >= 0 && i < poll.opts.length)) return;
+      const key = c.user || 'gast-' + c.id, old = poll.votes.get(key);
+      if (old === i) return;
+      if (old != null) poll.counts[old]--;
+      poll.votes.set(key, i); poll.counts[i]++;
+      send(c, { t: 'pollMine', id: poll.id, i });
+      return pollBroadcast(true);
+    }
     case 'countdown': {
       // Countdown vom Gründer (z. B. „Admin Abuse in 1h 38m“), alle sehen ihn klein oben im Bild
       if (!D().owner || D().owner !== c.user) return err(c, 'Einen Countdown darf nur der Gründer starten.');
@@ -588,6 +629,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32 * 1024, ve
 wss.on('connection', (ws, req) => {
   const c = { ws, id: nextId++, user: null, room: null, state: null, party: null, count: 0, alive: true, ip: String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() };
   clients.add(c);
+  if (poll) send(c, pollMsg());
   const cd = dbReady && D().countdown; if (cd && now() < cd.end + 15 * 60e3) send(c, Object.assign({ t: 'countdown', now: now() }, cd));
   const an = dbReady && D().announce; if (an && now() - an.at < 3 * 864e5) send(c, Object.assign({ t: 'announce', look: D().users[D().owner] ? lookOf(D().owner) : null }, an));
   ws.on('pong', () => { c.alive = true; });
