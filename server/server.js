@@ -425,6 +425,16 @@ function handle(c, m) {
       return notice(c, '„' + oldName + '“ heißt jetzt „' + newName + '“.');
     }
     case 'adminList': if (isAdminU(c.user) || canBanU(c.user)) send(c, adminData()); return;
+    case 'announce': {
+      // Nachricht vom Gründer an alle (auch an alle, die später online kommen, 3 Tage lang)
+      if (!D().owner || D().owner !== c.user) return err(c, 'Nachrichten an alle darf nur der Gründer schreiben.');
+      const text = (str(m.text, 200) || '').replace(/\s+/g, ' ').trim();
+      if (text) D().announce = { text, by: users[c.user].name, at: now() }; else delete D().announce;
+      db.save();
+      const msg = text ? Object.assign({ t: 'announce', look: lookOf(c.user) }, D().announce) : { t: 'announce', text: '' };
+      for (const x of clients) send(x, msg);
+      return notice(c, text ? 'Deine Nachricht wurde an alle geschickt.' : 'Die Nachricht wurde entfernt.');
+    }
     case 'banPerm': {
       // Nur der Gründer vergibt oder entzieht die Bannerlaubnis.
       if (!D().owner || D().owner !== c.user) return err(c, 'Die Bannerlaubnis vergibt nur der Gründer.');
@@ -567,6 +577,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32 * 1024, ve
 wss.on('connection', (ws, req) => {
   const c = { ws, id: nextId++, user: null, room: null, state: null, party: null, count: 0, alive: true, ip: String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() };
   clients.add(c);
+  const an = dbReady && D().announce; if (an && now() - an.at < 3 * 864e5) send(c, Object.assign({ t: 'announce', look: D().users[D().owner] ? lookOf(D().owner) : null }, an));
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => { let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return; if (!dbReady) return err(c, 'Der Server startet noch. Bitte kurz warten und neu laden.'); handle(c, m); });
   ws.on('close', () => { logoutConn(c); clients.delete(c); });
