@@ -531,7 +531,12 @@ html.introOn, html.introOn body { background: #111a2e; }
 .bnBang { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--bad); color: var(--paper); font-family: var(--display); font-size: 22px; border: 3px solid var(--ink); animation: pShake .5s .15s both; }
 #banNote p { margin: 0; font-weight: 700; }
 #banNote .bnWhy { background: #ffe1dd; border: 2px solid var(--bad); border-radius: 10px; padding: 8px 10px; color: var(--bad); font-weight: 800; }
-#banAsk { text-align: left; }
+#banAsk, #annAsk { text-align: left; }
+#annAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(420px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; }
+#annAsk[hidden] { display: none; }
+#annAsk h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
+#annAsk .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#annAsk .row { display: flex; gap: 10px; } #annAsk .row .btn { flex: 1; padding: 10px; }
 #banAsk h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--bad); }
 #banAsk .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #banAsk .row { display: flex; gap: 10px; } #banAsk .row .btn { flex: 1; padding: 10px; }
@@ -758,6 +763,13 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
   <input id="baWhy" class="field" maxlength="140" placeholder="z. B. Beleidigt andere Spieler" autocomplete="off">
   <div class="chips" id="baChips"><button type="button" class="chip">Beleidigt andere</button><button type="button" class="chip">Schummelt</button><button type="button" class="chip">Stört absichtlich</button><button type="button" class="chip">Spam</button></div>
   <div class="row"><button class="btn" id="baNo" type="button">Abbrechen</button><button class="btn danger" id="baYes" type="button">Bannen</button></div>
+</div>
+<div id="annAsk" class="panel" hidden role="dialog" aria-labelledby="aaTitle">
+  <h2 id="aaTitle">Nachricht an alle</h2>
+  <p class="small">Alle, die gerade spielen, sehen sie sofort oben mit deinem Kopf und Namen.</p>
+  <textarea id="aaText" class="field" maxlength="200" rows="3" placeholder="z. B. Admin Abuse in 5 Minuten im Himmelsparcours!" aria-label="Nachricht an alle"></textarea>
+  <div class="chips" id="aaChips"><button type="button" class="chip">Admin Abuse in 5 Minuten!</button><button type="button" class="chip">Admin Abuse startet JETZT!</button><button type="button" class="chip">Danke fürs Spielen!</button></div>
+  <div class="row"><button class="btn" id="aaNo" type="button">Abbrechen</button><button class="btn go" id="aaYes" type="button">An alle senden</button></div>
 </div>
 <div id="fsHelp" class="panel" hidden role="dialog" aria-labelledby="fsTitle">
   <h2 id="fsTitle">Vollbild</h2>
@@ -2546,7 +2558,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-21.1';
+const BUILD = '2026-12-21.2';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -3101,6 +3113,7 @@ function renderAdminBar() {
       }
     }
   }
+  if (NET.me && NET.me.owner && NET.open) { const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = 'Nachricht'; onTap(nb, openAnnAsk); bar.appendChild(nb); }
   if (!canBan()) return;
   const g = currentGame(), n = adminData.bans[g].length + ((NET.admin && NET.admin.bans[g]) || []).length;
   const lb = document.createElement('button'); lb.className = 'btn';
@@ -7081,6 +7094,12 @@ function headShot(look) {
 }
 function closeAnnounce() { $('announce').hidden = true; clearTimeout(showAnnounce.t); }
 $('anClose').onclick = closeAnnounce;
+// Gründer im Spiel: Nachricht schreiben, ohne ins Menü zu gehen
+function openAnnAsk() { $('annAsk').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock(); setTimeout(() => $('aaText').focus(), 50); }
+$('aaChips').onclick = e => { const c = e.target.closest('.chip'); if (c) $('aaText').value = c.textContent; };
+$('aaNo').onclick = () => { $('annAsk').hidden = true; };
+$('aaYes').onclick = () => { const t = $('aaText').value.replace(/\s+/g, ' ').trim(); if (!t) { $('aaText').focus(); return; } netSend({ t: 'announce', text: t }); $('aaText').value = ''; $('annAsk').hidden = true; };
+$('aaText').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('aaYes').click(); } if (e.key === 'Escape') $('aaNo').click(); });
 function netSend(m) { if (NET.open) try { NET.ws.send(JSON.stringify(m)); } catch (e) {} }
 function netConnect() {
   if (!canOnline || NET.ws) return;
