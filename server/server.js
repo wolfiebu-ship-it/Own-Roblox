@@ -126,7 +126,7 @@ const str = (v, max) => typeof v === 'string' ? v.slice(0, max) : null;
 // Nur bekannte, kleine Profilfelder speichern
 function cleanProfile(p) {
   p = p && typeof p === 'object' ? p : {};
-  const out = { coins: Math.round(num(p.coins, 0, 1e7, 150)), owned: [], wear: {}, body: {}, shape: {} };
+  const out = { coins: Math.round(num(p.coins, 0, 1e7, 150)), gems: Math.round(num(p.gems, 0, 1e7, 0)), owned: [], wear: {}, body: {}, shape: {} };
   if (Array.isArray(p.owned)) out.owned = p.owned.map(x => str(x, 30)).filter(Boolean).slice(0, 400);
   if (p.wear && typeof p.wear === 'object') for (const k of ['face', 'hair', 'shirt', 'pants', 'shoes', 'hat', 'acc', 'neck', 'back', 'weapon', 'board', 'wskin']) out.wear[k] = str(p.wear[k], 30);
   if (p.body && typeof p.body === 'object') for (const k of ['head', 'torso', 'arms', 'legs']) out.body[k] = Math.round(num(p.body[k], 0, 15, 0));
@@ -145,6 +145,7 @@ const isAdminU = u => roleOf(u) === 'creator' || roleOf(u) === 'admin';
 const canBanU = u => !!u && (D().owner === u || !!(D().users[u] && D().users[u].banPerm));
 // Haupt-Erfinder = Rolle 'creator' (höchstens 10). Der Gründer (D().owner) darf als Einziger Haupt-Erfinder löschen.
 const MAX_MAIN = 10;
+const PRIV_COINS = 3000, PRIV_GEMS = 30;
 const mainCount = () => Object.values(D().users).filter(x => x.role === 'creator').length;
 const ownerOk = () => !!(D().owner && D().users[D().owner] && D().users[D().owner].role === 'creator');
 const bansOf = u => Object.keys(GAMES).filter(g => (D().bans[g] || []).some(b => b.u === u));
@@ -171,7 +172,7 @@ function pollFinish() {
 function pushAdmins() { for (const [u, c] of online) if (isAdminU(u) || canBanU(u)) send(c, adminData()); }
 function meOf(u) {
   const usr = D().users[u];
-  return { name: usr.name, age: ageGroup(usr.year), years: new Date().getFullYear() - usr.year, role: usr.role || null, owner: D().owner === u, canBan: canBanU(u), noOwner: !ownerOk(), bans: bansOf(u), banInfo: banInfoOf(u), mail: (usr.mail || []).filter(m => !m.read).map(m => m.text), profile: usr.profile };
+  return { name: usr.name, age: ageGroup(usr.year), years: new Date().getFullYear() - usr.year, role: usr.role || null, owner: D().owner === u, canBan: canBanU(u), priv: Object.entries(D().priv || {}).filter(([, v]) => v.owner === u && v.end > now()).map(([code, v]) => ({ code, game: v.game, end: v.end })), noOwner: !ownerOk(), bans: bansOf(u), banInfo: banInfoOf(u), mail: (usr.mail || []).filter(m => !m.read).map(m => m.text), profile: usr.profile };
 }
 const lookOf = u => { const usr = D().users[u], p = usr.profile || {}; return { name: usr.name, role: usr.role || null, owner: D().owner === u, body: p.body, wear: p.wear, shape: p.shape, boardCustom: p.boardCustom || null }; };
 
@@ -437,6 +438,65 @@ function handle(c, m) {
       return notice(c, '„' + oldName + '“ heißt jetzt „' + newName + '“.');
     }
     case 'adminList': if (isAdminU(c.user) || canBanU(c.user)) send(c, adminData()); return;
+    case 'giveAll': {
+      // Geschenke an alle, die gerade online sind (auch Gäste)
+      if (!D().owner || D().owner !== c.user) return err(c, 'Das darf nur der Gründer.');
+      const coins = Math.round(num(m.coins, 0, 1e6, 0)), gems = Math.round(num(m.gems, 0, 1e5, 0)), wins = Math.round(num(m.wins, 0, 1e6, 0)), speed = Math.round(num(m.speed, 0, 1e9, 0));
+      if (!coins && !gems && !wins && !speed) return err(c, 'Gib mindestens eine Zahl ein.');
+      const from = users[c.user].name;
+      for (const x of clients) {
+        if (coins) send(x, { t: 'gift', coins, from, all: true });
+        if (gems) send(x, { t: 'gemGift', gems, from });
+        if (wins || speed) send(x, { t: 'keysGift', speed, wins, all: true });
+      }
+      return notice(c, 'Alle ' + clients.size + ' Spieler online haben ihr Geschenk bekommen.');
+    }
+    case 'evPowers': {
+      // Kräfte für alle (Fliegen, Unsterblich, Bauen) für eine Zeit, Bannen nie
+      if (!D().owner || D().owner !== c.user) return err(c, 'Das darf nur der Gründer.');
+      const pw = { fly: !!m.fly, god: !!m.god, build: !!m.build }, min = num(m.minutes, 1, 240, 10);
+      if (m.off || (!pw.fly && !pw.god && !pw.build)) delete D().evPowers;
+      else D().evPowers = { pw, end: now() + Math.round(min * 60e3), by: users[c.user].name };
+      db.save();
+      const msg = Object.assign({ t: 'evPowers', now: now() }, D().evPowers || { pw: {}, end: 0 });
+      for (const x of clients) send(x, msg);
+      return notice(c, D().evPowers ? 'Alle haben jetzt die Kräfte für ' + Math.round(min) + ' Minuten.' : 'Die Kräfte für alle sind aus.');
+    }
+    case 'gemRain': {
+      // Kristall-Regen: auf allen Servern fallen Kristalle in die Welt
+      if (!D().owner || D().owner !== c.user) return err(c, 'Das darf nur der Gründer.');
+      const n = Math.round(num(m.n, 5, 60, 25)), msg = { t: 'gemRain', id: now(), n, by: users[c.user].name };
+      for (const x of clients) send(x, msg);
+      return notice(c, 'Kristall-Regen mit ' + n + ' Kristallen gestartet.');
+    }
+    case 'privCreate': {
+      // Privaten Server kaufen: 3000 Münzen oder 30 Kristalle, gilt 24 Stunden
+      if (!c.user) return err(c, 'Melde dich zuerst an.');
+      const g = String(m.game), usr = users[c.user], prof = usr.profile || (usr.profile = cleanProfile({}));
+      if (!GAMES[g]) return err(c, 'Dieses Spiel gibt es nicht.');
+      D().priv = D().priv || {};
+      for (const [k, v] of Object.entries(D().priv)) if (v.end < now()) delete D().priv[k];
+      const mine = Object.values(D().priv).filter(v => v.owner === c.user);
+      if (mine.length >= 3) return err(c, 'Du hast schon 3 private Server. Warte, bis einer abläuft.');
+      const free = roleOf(c.user) === 'creator';
+      if (!free) {
+        if (m.pay === 'gems') { if ((prof.gems || 0) < PRIV_GEMS) return err(c, 'Du brauchst ' + PRIV_GEMS + ' Kristalle.'); prof.gems -= PRIV_GEMS; }
+        else { if ((prof.coins || 0) < PRIV_COINS) return err(c, 'Du brauchst ' + PRIV_COINS + ' Münzen.'); prof.coins -= PRIV_COINS; }
+      }
+      const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code; do { code = ''; for (let i = 0; i < 6; i++) code += AB[crypto.randomInt(AB.length)]; } while (D().priv[code]);
+      D().priv[code] = { game: g, owner: c.user, end: now() + 24 * 3600e3 };
+      db.save();
+      send(c, { t: 'me', me: meOf(c.user), setWallet: { coins: prof.coins, gems: prof.gems || 0 } });
+      send(c, { t: 'privMade', code, game: g });
+      return notice(c, 'Dein privater Server ist fertig. Code: ' + code);
+    }
+    case 'privJoin': {
+      const code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), pv = (D().priv || {})[code];
+      if (!pv || pv.end < now()) return err(c, 'Diesen Code gibt es nicht (oder er ist abgelaufen).');
+      if (bansOf(c.user).includes(pv.game)) return err(c, 'Du bist aus ' + GAMES[pv.game] + ' gebannt.');
+      return send(c, { t: 'privGo', code, game: pv.game, owner: users[pv.owner] ? users[pv.owner].name : '' });
+    }
     case 'pollStart': {
       if (!D().owner || D().owner !== c.user) return err(c, 'Abstimmungen darf nur der Gründer starten.');
       const q = (str(m.q, 80) || '').replace(/\s+/g, ' ').trim();
@@ -581,8 +641,17 @@ function handle(c, m) {
       if (bansOf(c.user).includes(m.game)) { const bi = banInfoOf(c.user)[m.game] || {}; return send(c, { t: 'banned', game: m.game, by: bi.by || null, reason: bi.reason || '' }); }
       { const usr = D().users[c.user]; if (usr && GAME_AGE[m.game] && !usr.role && new Date().getFullYear() - usr.year < GAME_AGE[m.game]) return err(c, GAMES[m.game] + ' ist erst ab ' + GAME_AGE[m.game] + ' Jahren.'); }
       leaveRoom(c);
-      let r = m.room ? rooms.get(String(m.room)) : null;
-      if (!r || r.game !== m.game || r.players.size >= ROOM_MAX) r = [...rooms.values()].find(x => x.game === m.game && x.players.size < ROOM_MAX);
+      let r = null;
+      if (typeof m.room === 'string' && m.room.startsWith('priv-')) {
+        // Privater Server: nur mit gültigem Code, nie mit Fremden gemischt
+        const code = m.room.slice(5), pv = (D().priv || {})[code];
+        if (!pv || pv.end < now() || pv.game !== m.game) return err(c, 'Diesen privaten Server gibt es nicht mehr.');
+        r = rooms.get(m.room);
+        if (r && r.players.size >= ROOM_MAX) return err(c, 'Der private Server ist voll.');
+        if (!r) { r = { key: m.room, game: m.game, players: new Set(), priv: code }; rooms.set(r.key, r); }
+      }
+      if (!r) r = m.room ? rooms.get(String(m.room)) : null;
+      if (!r || r.game !== m.game || r.players.size >= ROOM_MAX) r = [...rooms.values()].find(x => x.game === m.game && !x.priv && x.players.size < ROOM_MAX);
       if (!r) { r = { key: m.game + '-' + (nextId++), game: m.game, players: new Set() }; rooms.set(r.key, r); }
       enterRoom(c, r);
       // Die Gruppe kommt mit, wenn der Gruppenleiter ein Spiel startet
@@ -630,6 +699,7 @@ wss.on('connection', (ws, req) => {
   const c = { ws, id: nextId++, user: null, room: null, state: null, party: null, count: 0, alive: true, ip: String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() };
   clients.add(c);
   if (poll) send(c, pollMsg());
+  const ev = dbReady && D().evPowers; if (ev && ev.end > now()) send(c, Object.assign({ t: 'evPowers', now: now() }, ev));
   const cd = dbReady && D().countdown; if (cd && now() < cd.end + 15 * 60e3) send(c, Object.assign({ t: 'countdown', now: now() }, cd));
   const an = dbReady && D().announce; if (an && now() - an.at < 3 * 864e5) send(c, Object.assign({ t: 'announce', look: D().users[D().owner] ? lookOf(D().owner) : null }, an));
   ws.on('pong', () => { c.alive = true; });

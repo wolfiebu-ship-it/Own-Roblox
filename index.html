@@ -63,6 +63,14 @@ input { -webkit-user-select: text; user-select: text; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .btn.primary { background: var(--accent); color: var(--paper); }
 .btn.go { background: var(--go); color: var(--paper); }
+.privBox { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.privBox h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; }
+.privList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.privList li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 10px; background: var(--paper); }
+.privList .pc { font-family: var(--display); font-size: 20px; letter-spacing: 2px; }
+.privList .small { flex: 1; min-width: 90px; }
+.gem { display: inline-block; width: .78em; height: .78em; margin: 0 .12em; background: linear-gradient(135deg, #9ff3ff 0%, #3fc6e0 55%, #1f8fb5 100%); border: 2px solid var(--ink); box-sizing: border-box; transform: rotate(45deg); border-radius: 3px; vertical-align: -0.05em; }
+.fpt.gem { color: #7fe9ff; }
 .coin { display: inline-block; width: 1em; height: 1em; border-radius: 50%; background: var(--gold); border: 2px solid var(--ink); box-sizing: border-box; vertical-align: -0.15em; box-shadow: inset -2px -2px 0 #d9a21a; }
 .label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 800; }
 .sect { display: flex; flex-direction: column; gap: 10px; }
@@ -149,40 +157,66 @@ input { -webkit-user-select: text; user-select: text; }
 #toolbar .btn { padding: 4px 10px; font-size: 14px; }
 #toolbar .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 #toast { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.8); font-family: var(--display); font-size: 44px; color: var(--paper); -webkit-text-stroke: 4px var(--ink); text-shadow: 4px 4px 0 var(--ink); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
-#announce { position: fixed; z-index: 40; left: 50%; top: max(76px, calc(env(safe-area-inset-top, 0px) + 66px)); transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 12px 14px 12px 16px; display: flex; gap: 12px; align-items: center; background: #fff3c4; animation: annIn .35s ease-out; }
-#announce[hidden] { display: none; }
-#announce .anTitle { font-family: var(--display); font-size: 15px; letter-spacing: .3px; color: #c2410c; }
-#announce .anText { font-weight: 800; font-size: 17px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; margin-top: 2px; }
-#announce .btn { flex: none; }
-#anHead { flex: none; width: 64px; height: 64px; border-radius: 12px; border: 3px solid var(--ink); background: #ffd88a; object-fit: cover; }
-html[data-device="phone"] #anHead { width: 48px; height: 48px; }
-@keyframes annIn { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
-html[data-device="phone"] #announce { top: max(10px, env(safe-area-inset-top, 0px)); padding: 8px 10px 8px 12px; }
-html[data-device="phone"] #announce .anText { font-size: 15px; }
+/* Gründer: Countdown, Abstimmung, Nachrichten-Band */
 #cdown { position: fixed; z-index: 7; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); transform: translateX(-50%); text-align: center; pointer-events: none; font-family: var(--display); line-height: 1.05; white-space: nowrap; }
 #cdown[hidden] { display: none; }
 #cdown .cdT { font-size: 22px; color: #e2453c; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 2px 2px 0 var(--ink); letter-spacing: .5px; }
 #cdown .cdV { font-size: 26px; color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 2px 2px 0 var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
 #cdown.now .cdV { color: #ffd23f; animation: cdPulse 1s ease-in-out infinite; }
 @keyframes cdPulse { 50% { transform: scale(1.12); } }
-html[data-device="phone"] #cdown .cdT { font-size: 16px; -webkit-text-stroke-width: 2px; }
-html[data-device="phone"] #cdown .cdV { font-size: 19px; -webkit-text-stroke-width: 2px; }
-#poll { position: fixed; z-index: 8; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+html[data-device="phone"] #cdown .cdT { font-size: 15px; -webkit-text-stroke-width: 2px; }
+html[data-device="phone"] #cdown .cdV { font-size: 18px; -webkit-text-stroke-width: 2px; }
+#poll { position: fixed; z-index: 8; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); transform: translateX(-50%); width: min(540px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 7px; animation: pollIn .45s cubic-bezier(.2, 1.4, .4, 1); }
 #poll[hidden] { display: none; }
-#poll .pQ { background: rgba(29, 42, 68, .72); color: var(--paper); font-weight: 800; font-size: 17px; padding: 5px 14px; border-radius: 8px; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+@keyframes pollIn { from { opacity: 0; transform: translate(-50%, -22px) scale(.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+#poll .pQ { background: rgba(20, 26, 40, .74); color: var(--paper); font-family: var(--display); font-size: 21px; letter-spacing: .3px; padding: 5px 16px 6px; border-radius: 10px; text-align: center; max-width: 100%; overflow-wrap: anywhere; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#poll .pT { font-size: 16px; background: var(--paper); color: var(--ink); border-radius: 999px; padding: 1px 9px; font-variant-numeric: tabular-nums; }
+#poll .pT.hurry { background: #e2453c; color: var(--paper); animation: cdPulse .8s ease-in-out infinite; }
+#poll .pT.win { background: #ffd23f; }
 #poll .pBarRow { display: flex; align-items: center; gap: 8px; width: 100%; }
-#poll .pN { font-family: var(--display); color: var(--paper); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; font-size: 15px; min-width: 34px; font-variant-numeric: tabular-nums; }
+#poll .pN { font-family: var(--display); color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; font-size: 20px; min-width: 40px; font-variant-numeric: tabular-nums; transition: transform .15s; }
 #poll .pN.r { text-align: right; }
-#poll .pBar { flex: 1; height: 18px; display: flex; border: 3px solid var(--ink); border-radius: 4px; overflow: hidden; background: #c9d1de; }
-#poll .pBar i { display: block; height: 100%; transition: width .35s ease; }
-#poll .pOpts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-#poll .pOpt { font-family: var(--display); font-size: 17px; color: var(--paper); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; border: 3px solid var(--ink); border-radius: 4px; padding: 5px 16px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
-#poll .pOpt[aria-pressed="true"] { outline: 3px solid var(--paper); outline-offset: -6px; }
-#poll .pOpt:disabled { cursor: default; opacity: .75; }
-#poll .pOpt.win { opacity: 1; transform: scale(1.08); }
-html[data-device="phone"] #poll .pQ { font-size: 14px; padding: 3px 10px; }
-html[data-device="phone"] #poll .pOpt { font-size: 14px; padding: 3px 11px; }
-html[data-device="phone"] #poll .pBar { height: 13px; }
+#poll .pN.bump { transform: scale(1.3); }
+#poll .pBar { flex: 1; height: 24px; display: flex; border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; background: #c9d1de; box-shadow: 3px 3px 0 var(--ink); position: relative; }
+#poll .pBar::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 40%; background: rgba(255, 255, 255, .35); pointer-events: none; }
+#poll .pBar i { display: flex; align-items: center; justify-content: center; height: 100%; transition: width .45s cubic-bezier(.2, 1.2, .4, 1); font-style: normal; font-family: var(--display); font-size: 13px; color: var(--paper); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; overflow: hidden; white-space: nowrap; }
+#poll .pBar i + i { border-left: 3px solid var(--ink); }
+#poll .pOpts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+#poll .pOpt { font-family: var(--display); font-size: 21px; color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; border: 3px solid var(--ink); border-radius: 6px; padding: 6px 20px; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; touch-action: manipulation; transition: transform .12s, box-shadow .12s; position: relative; }
+#poll .pOpt:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+#poll .pOpt[aria-pressed="true"] { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink), inset 0 0 0 3px var(--paper); }
+#poll .pOpt[aria-pressed="true"]::after { content: 'Deine Stimme'; position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-family: system-ui, sans-serif; font-weight: 800; font-size: 10px; -webkit-text-stroke: 0; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
+#poll .pOpt.pop { animation: pOptPop .35s ease-out; }
+@keyframes pOptPop { 40% { transform: scale(1.18); } }
+#poll .pOpt:disabled { cursor: default; opacity: .55; }
+#poll .pOpt.win { opacity: 1; animation: cdPulse 1s ease-in-out infinite; }
+html[data-device="phone"] #poll { gap: 5px; width: min(440px, calc(100vw - 32px)); }
+html[data-device="phone"] #poll .pQ { font-size: 15px; padding: 3px 10px; }
+html[data-device="phone"] #poll .pT { font-size: 12px; }
+html[data-device="phone"] #poll .pN { font-size: 14px; min-width: 28px; -webkit-text-stroke-width: 2px; }
+html[data-device="phone"] #poll .pBar { height: 15px; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
+html[data-device="phone"] #poll .pBar i { font-size: 10px; -webkit-text-stroke-width: 1.5px; }
+html[data-device="phone"] #poll.two { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; row-gap: 5px; }
+html[data-device="phone"] #poll.two .pQ { grid-column: 1 / 4; justify-self: center; }
+html[data-device="phone"] #poll.two .pBarRow { grid-column: 2; grid-row: 2; }
+html[data-device="phone"] #poll.two .pN { display: none; }
+html[data-device="phone"] #poll.two .pOpts { display: contents; }
+html[data-device="phone"] #poll.two .pOpt:first-child { grid-column: 1; grid-row: 2; }
+html[data-device="phone"] #poll.two .pOpt:last-child { grid-column: 3; grid-row: 2; }
+html[data-device="phone"] #cdown { display: flex; gap: 7px; align-items: baseline; }
+html[data-device="phone"] #cdown .cdV { margin-top: 0; }
+html[data-device="phone"] #poll .pOpt { font-size: 15px; padding: 3px 13px; -webkit-text-stroke-width: 2px; box-shadow: 3px 3px 0 var(--ink); }
+html[data-device="phone"] #poll .pOpt[aria-pressed="true"]::after { font-size: 8px; top: -10px; }
+#band { position: fixed; z-index: 9; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 6px 48px; background: linear-gradient(90deg, rgba(14, 18, 30, 0), rgba(14, 18, 30, .72) 18%, rgba(14, 18, 30, .72) 82%, rgba(14, 18, 30, 0)); transition: opacity .6s; }
+#band[hidden] { display: none; }
+#band.out { opacity: 0; }
+#band img { flex: none; width: 34px; height: 34px; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .7); background: #ffd88a; }
+#band .bnN { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #ffd23f; }
+#band .bnT { font-weight: 800; font-size: 20px; line-height: 1.2; color: #eef1f6; overflow-wrap: anywhere; }
+html[data-device="phone"] #band { padding: 3px 30px; gap: 7px; }
+html[data-device="phone"] #band img { width: 24px; height: 24px; }
+html[data-device="phone"] #band .bnN { font-size: 9px; }
+html[data-device="phone"] #band .bnT { font-size: 14px; }
 #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
 #banPanel, #fsHelp, #pausePanel, #settingsPanel, #vehPanel, #wshopPanel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px; width: min(360px, calc(100% - 32px)); max-height: min(70%, 520px); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
@@ -557,7 +591,16 @@ html.introOn, html.introOn body { background: #111a2e; }
 #banNote .bnWhy { background: #ffe1dd; border: 2px solid var(--bad); border-radius: 10px; padding: 8px 10px; color: var(--bad); font-weight: 800; }
 #banAsk, #annAsk { text-align: left; }
 #annAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(420px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; }
-#annAsk[hidden], #cdAsk[hidden], #pollAsk[hidden] { display: none; }
+#annAsk[hidden], #cdAsk[hidden], #pollAsk[hidden], .gDlg[hidden] { display: none; }
+.gDlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(460px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; text-align: left; }
+.gDlg h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
+.gDlg .row { display: flex; gap: 8px; } .gDlg .row .btn { flex: 1; padding: 10px; }
+.gDlg .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gDlg .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.fmGrid, .alGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fmGrid .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; text-align: left; }
+.fmGrid .btn b { font-family: var(--display); font-weight: 400; font-size: 19px; }
+.fmGrid .btn span { font-size: 12px; font-weight: 600; opacity: .75; }
 #pollAsk { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(440px, calc(100% - 28px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 20px); overflow: auto; text-align: left; }
 #pollAsk h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; }
 #pollAsk .paOpts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -629,6 +672,7 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
       <button class="btn" id="fsBtn" type="button">Vollbild</button>
       <button class="btn" id="deviceBtn" aria-label="Gerät wählen">Gerät</button>
       <div class="wallet" title="Deine Münzen"><i class="coin"></i><b id="coinCount">0</b></div>
+      <div class="wallet" id="gemWallet" title="Deine Kristalle" hidden><i class="gem"></i><b id="gemCount">0</b></div>
     </div>
   </div>
   <section id="sheet" class="panel">
@@ -696,6 +740,15 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
         <p>Ein bisschen gruselig, ab 8 Jahren: Finde mit der Taschenlampe 3 Schlüssel im dunklen Labyrinth und entkomme, bevor dich der Geist erwischt.</p>
         <button class="btn primary" id="playHorror">Spielen</button>
       </div>
+      </div>
+      <div id="privBox" class="sect privBox">
+        <h3>Private Server</h3>
+        <p class="small" style="margin:0">Spiel nur mit deinen Freunden: Wer den Code hat, kommt rein. Ein privater Server gilt 24 Stunden.</p>
+        <form id="privJoinF" class="row" style="flex-wrap:nowrap;gap:6px;justify-content:flex-start"><input id="privCode" class="field" maxlength="6" placeholder="Server-Code" aria-label="Server-Code" autocomplete="off" autocapitalize="characters" style="min-width:0;flex:1;text-transform:uppercase;letter-spacing:2px"><button class="btn go" type="submit">Beitreten</button></form>
+        <div class="label" style="margin:0">Eigenen privaten Server kaufen</div>
+        <div class="row" style="flex-wrap:nowrap;gap:6px"><select id="privGame" class="field" aria-label="Spiel" style="min-width:0;flex:1"></select></div>
+        <div class="row" style="gap:6px" id="privBuy"></div>
+        <div id="privMine"></div>
       </div>
       <p class="small">Steuerung: WASD laufen · Leertaste springen · Maus ziehen dreht die Kamera · Mausrad zoomt · Esc zurück. Am Handy: Joystick links, Sprung-Taste rechts.</p>
     </div>
@@ -770,9 +823,9 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
 </div>
 
 <div id="toast"></div>
-<div id="poll" hidden role="region" aria-label="Abstimmung"><div class="pQ" id="pQ"></div><div class="pBarRow"><span class="pN" id="pN0"></span><div class="pBar" id="pBar"></div><span class="pN r" id="pN1"></span></div><div class="pOpts" id="pOpts"></div></div>
+<div id="poll" hidden role="region" aria-label="Abstimmung"><div class="pQ" id="pQ"><span id="pQt"></span><span class="pT" id="pT"></span></div><div class="pBarRow"><span class="pN" id="pN0"></span><div class="pBar" id="pBar"></div><span class="pN r" id="pN1"></span></div><div class="pOpts" id="pOpts"></div></div>
 <div id="cdown" hidden aria-live="off"><div class="cdT" id="cdT"></div><div class="cdV" id="cdV"></div></div>
-<div id="announce" class="panel" role="status" aria-live="polite" hidden><img id="anHead" alt="" width="64" height="64" hidden><div style="flex:1;min-width:0"><div class="anTitle" id="anTitle">Nachricht vom Gründer</div><div class="anText" id="anText"></div></div><button class="btn" type="button" id="anClose">OK</button></div>
+<div id="band" hidden aria-live="polite"><img id="bnHead" alt="" hidden><div style="min-width:0"><div class="bnN" id="bnName"></div><div class="bnT" id="bnText"></div></div></div>
 <div id="hurt"></div>
 <div id="feed" aria-live="polite"></div>
 
@@ -821,6 +874,30 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
   <div class="label" style="margin:0">Wie lange?</div>
   <div class="seg" id="paSec"><button type="button" data-s="30" aria-pressed="false">30 s</button><button type="button" data-s="60" aria-pressed="true">1 Min.</button><button type="button" data-s="120" aria-pressed="false">2 Min.</button><button type="button" data-s="300" aria-pressed="false">5 Min.</button></div>
   <div class="row"><button class="btn" id="paNo" type="button">Abbrechen</button><button class="btn" id="paOff" type="button" hidden>Beenden</button><button class="btn go" id="paYes" type="button">Starten</button></div>
+</div>
+<div id="fMenu" class="panel gDlg" hidden role="dialog" aria-labelledby="fmTitle">
+  <h2 id="fmTitle">Gründer</h2>
+  <div class="fmGrid">
+    <button class="btn" type="button" data-fm="ann"><b>Nachricht</b><span>Text oben für alle</span></button>
+    <button class="btn" type="button" data-fm="cd"><b>Countdown</b><span>z. B. Admin Abuse in …</span></button>
+    <button class="btn" type="button" data-fm="poll"><b>Abstimmung</b><span>Frage mit Antworten</span></button>
+    <button class="btn" type="button" data-fm="all"><b>Für alle</b><span>Geschenke, Kräfte, Kristall-Regen</span></button>
+  </div>
+  <button class="btn" type="button" id="fmClose">Schließen</button>
+</div>
+<div id="allAsk" class="panel gDlg" hidden role="dialog" aria-labelledby="alTitle">
+  <h2 id="alTitle">Für alle</h2>
+  <div class="label" style="margin:0">Geschenk an alle, die online sind</div>
+  <div class="alGrid"><input id="alCoins" class="field" inputmode="numeric" placeholder="Münzen" aria-label="Münzen"><input id="alGems" class="field" inputmode="numeric" placeholder="Kristalle" aria-label="Kristalle"><input id="alWins" class="field" inputmode="numeric" placeholder="Siege (Tasten-Rausch)" aria-label="Siege"><input id="alSpeed" class="field" inputmode="numeric" placeholder="Speed (Tasten-Rausch)" aria-label="Speed"></div>
+  <button class="btn go" type="button" id="alGive">Allen schenken</button>
+  <div class="label" style="margin:0">Kristall-Regen auf allen Servern</div>
+  <div class="row" style="align-items:center"><div class="seg" id="alRain" style="flex:1;grid-template-columns:repeat(3,1fr)"><button type="button" data-n="15" aria-pressed="false">15</button><button type="button" data-n="30" aria-pressed="true">30</button><button type="button" data-n="60" aria-pressed="false">60</button></div><button class="btn primary" type="button" id="alRainGo" style="flex:1">Regnen lassen</button></div>
+  <div class="label" style="margin:0">Kräfte für alle (Bannen nie)</div>
+  <div class="chips" id="alPw"><button type="button" class="chip" data-pw="fly" aria-pressed="true">Fliegen</button><button type="button" class="chip" data-pw="god" aria-pressed="false">Unsterblich</button><button type="button" class="chip" data-pw="build" aria-pressed="false">Bauen</button></div>
+  <div class="row" style="align-items:center"><div class="seg" id="alMin" style="flex:1;grid-template-columns:repeat(3,1fr)"><button type="button" data-m="5" aria-pressed="false">5 Min.</button><button type="button" data-m="15" aria-pressed="true">15 Min.</button><button type="button" data-m="60" aria-pressed="false">1 Std.</button></div></div>
+  <p class="small" id="alPwNow" style="margin:0"></p>
+  <div class="row"><button class="btn" type="button" id="alPwOff">Kräfte aus</button><button class="btn go" type="button" id="alPwGo">Kräfte geben</button></div>
+  <button class="btn" type="button" id="alClose">Schließen</button>
 </div>
 <div id="fsHelp" class="panel" hidden role="dialog" aria-labelledby="fsTitle">
   <h2 id="fsTitle">Vollbild</h2>
@@ -1377,6 +1454,7 @@ const profile = (() => {
   for (const id of DEFAULT_PROFILE.owned) if (!np.owned.includes(id)) np.owned.push(id);
   for (const k in np.wear) if (np.wear[k] && (!ITEM[np.wear[k]] || !np.owned.includes(np.wear[k]))) np.wear[k] = DEFAULT_PROFILE.wear[k];
   np.coins = Math.max(0, Number(np.coins) || 0);
+  np.gems = Math.max(0, Math.round(Number(np.gems) || 0));
   const cl = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 1)), shp = p.shape || {};
   np.shape = { height: cl(shp.height, 0.85, 1.2), width: cl(shp.width, 0.85, 1.35), head: cl(shp.head, 0.85, 1.3) };
   if (nameProblem(np.name)) np.name = 'Klotzi';
@@ -1390,7 +1468,7 @@ const infCoins = () => !!(NET && NET.me && NET.me.role === 'creator') && infOn !
 const INF_SVG = '<svg class="inf" viewBox="0 0 40 20" aria-label="unendlich" role="img"><path d="M20 10c-4-5-6.5-7-10-7a7 7 0 0 0 0 14c3.5 0 6-2 10-7s6.5-7 10-7a7 7 0 0 1 0 14c-3.5 0-6-2-10-7z" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const coinText = () => infCoins() ? INF_SVG : profile.coins;
 function saveProfile() {
-  store.set('klotzwelt-profil', profile); $('coinCount').innerHTML = coinText();
+  store.set('klotzwelt-profil', profile); $('coinCount').innerHTML = coinText(); if ($('gemCount')) { $('gemCount').textContent = (profile.gems || 0).toLocaleString('de-DE'); $('gemWallet').hidden = !profile.gems; }
   if (typeof NET !== 'undefined' && NET.me) { clearTimeout(profileTimer); profileTimer = setTimeout(() => netSend({ t: 'profile', profile: profilePayload() }), 800); }
 }
 
@@ -1448,7 +1526,14 @@ const canBan = () => !!(NET.me && (NET.me.canBan || NET.me.owner));
 let flySpeed = Math.min(60, Math.max(4, Math.round(+store.get('klotzwelt-flugtempo', 16) || 16)));
 function setFlySpeed(v) { flySpeed = Math.min(60, Math.max(4, Math.round(v))); store.set('klotzwelt-flugtempo', flySpeed); if ($('flyVal')) $('flyVal').textContent = flySpeed; if ($('flyRange')) $('flyRange').value = flySpeed; const fb = $('flyTempoBtn'); if (fb) fb.textContent = 'Tempo ' + flySpeed; }
 // Unsterblich-Modus: nur für Haupt-Erfinder
-const isGod = () => typeof isMain === 'function' && isMain() && powers.god;
+// Kräfte, die der Gründer allen für eine Zeit gibt (nie Bannen)
+const EV = { pw: {}, end: 0, off: 0 };
+const evPow = k => !!(EV.pw && EV.pw[k] && Date.now() + EV.off < EV.end);
+const canFly = () => (typeof isAdmin === 'function' && isAdmin()) || evPow('fly');
+const canGod = () => (typeof isMain === 'function' && isMain()) || evPow('god');
+const canBuildPow = () => (typeof isAdmin === 'function' && isAdmin()) || evPow('build');
+const hasPowers = () => canFly() || canGod() || canBuildPow();
+const isGod = () => canGod() && powers.god;
 let swing = 0;
 const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 function reservedBy(name) {
@@ -2268,7 +2353,7 @@ function removeBlock(s) {
   saveBuild();
 }
 function saveBuild() { store.set(blockKey, [...blocks.values()].map(s => s.cell)); }
-const canBuild = () => mode === 'build' || (mode === 'obby' && isAdmin() && powers.build);
+const canBuild = () => mode === 'build' || (mode === 'obby' && canBuildPow() && powers.build);
 
 const ghost = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }));
 ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, 1.04, 1.04)), new THREE.LineBasicMaterial({ color: 0x1d2a44 })));
@@ -2609,7 +2694,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-21.4';
+const BUILD = '2026-12-22.1';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2645,7 +2730,7 @@ addEventListener('keydown', e0 => {
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat && !isRace(mode) && mode !== 'skate') setShiftLock(!shiftLock);
   if (e.code.startsWith('Arrow')) e.preventDefault();
   if (e.code === 'KeyN' && mode === 'blaster') { if ($('wshopPanel').hidden) openWeaponShop(); else { $('wshopPanel').hidden = true; resumeGame(); } }
-  if (isAdmin() && mode !== 'menu' && mode !== 'win') {
+  if (hasPowers() && mode !== 'menu' && mode !== 'win') {
     if (e.code === 'KeyF') togglePower('fly');
     if (e.code === 'KeyU') togglePower('god');
     if (e.code === 'KeyB' && mode === 'obby') togglePower('build');
@@ -3080,6 +3165,9 @@ ${banSect()}
     <form id="fAnn" class="sect"><textarea id="anInput" class="field" maxlength="200" rows="2" placeholder="Was sollen alle lesen?" aria-label="Nachricht an alle" style="resize:vertical;min-height:56px"></textarea>
       <div class="row" style="gap:6px"><button class="btn go" type="submit">An alle senden</button>${NET.announce ? '<button class="btn" type="button" id="anDel">Nachricht entfernen</button>' : ''}</div></form>
     <p class="small">${NET.announce ? 'Gerade zu sehen: „' + esc(NET.announce.text) + '“. ' : ''}Alle, die online sind, sehen die Nachricht sofort oben im Bild. Wer in den nächsten 3 Tagen online kommt, sieht sie auch.</p>
+    <div class="label">Für alle (nur Gründer)</div>
+    <p class="small">Münzen, Kristalle oder Siege an alle schenken, Kristall-Regen auf allen Servern, und allen Kräfte geben (Fliegen, Unsterblich, Bauen, nie Bannen).</p>
+    <div class="row" style="gap:6px;justify-content:flex-start"><button class="btn go" type="button" id="allOpen">Für alle öffnen</button></div>
     <div class="label">Abstimmung für alle (nur Gründer)</div>
     <p class="small">${PL.p && !PL.p.done ? 'Läuft gerade: „' + esc(PL.p.q) + '“. ' : ''}Alle sehen oben die Frage mit Balken und stimmen mit einem Tipp ab. Im Spiel geht das auch über den Knopf „Abstimmung“.</p>
     <div class="row" style="gap:6px;justify-content:flex-start"><button class="btn go" type="button" id="plOpen">Abstimmung starten</button>${PL.p && !PL.p.done ? '<button class="btn" type="button" id="plStop">Beenden</button>' : ''}</div>
@@ -3116,6 +3204,7 @@ ${banSect()}
   if ($('fAnn')) $('fAnn').onsubmit = e => { e.preventDefault(); const t = $('anInput').value.replace(/\s+/g, ' ').trim(); if (!t) { NET.msg = 'Schreib zuerst eine Nachricht.'; NET.msgBad = true; renderAdminTab(); return; } netSend({ t: 'announce', text: t }); $('anInput').value = ''; };
   if ($('cdOpen')) $('cdOpen').onclick = openCdAsk;
   if ($('plOpen')) $('plOpen').onclick = openPollAsk;
+  if ($('allOpen')) $('allOpen').onclick = openAllAsk;
   if ($('plStop')) $('plStop').onclick = () => netSend({ t: 'pollStop' });
   if ($('cdStop')) $('cdStop').onclick = () => netSend({ t: 'countdown', off: true });
   if ($('anDel')) $('anDel').onclick = () => netSend({ t: 'announce', text: '' });
@@ -3135,11 +3224,11 @@ function bindBan() {
 const isMain = () => isAdmin() && session.role === 'creator';
 function togglePower(k) {
   if (k === 'god') {
-    if (!isMain()) { toast('Unsterblich gibt es nur für Haupt-Erfinder'); return; }
+    if (!canGod()) { toast('Unsterblich gibt es nur für Haupt-Erfinder'); return; }
     powers.god = !powers.god; store.set('klotzwelt-unsterblich', powers.god); toast(powers.god ? 'Unsterblich an' : 'Unsterblich aus'); beep('equip'); renderAdminBar(); renderAdminIfOpen(); return;
   }
   if (k === 'hammer' && !canBan()) { toast('Den Bann-Hammer hat nur der Gründer und wer seine Bannerlaubnis hat'); return; }
-  if ((k !== 'hammer' && !isAdmin()) || (isRace(mode) && k !== 'build') || (k === 'hammer' && ['fight', 'blaster'].includes(mode))) return;
+  if ((k === 'fly' && !canFly()) || (k === 'build' && !canBuildPow()) || (isRace(mode) && k !== 'build') || (k === 'hammer' && ['fight', 'blaster'].includes(mode))) return;
   powers[k] = !powers[k];
   const names = { fly: 'Fliegen', hammer: 'Bann-Hammer', build: 'Bauen' };
   toast(names[k] + (powers[k] ? ' an' : ' aus'));
@@ -3150,15 +3239,15 @@ function togglePower(k) {
 }
 function renderAdminBar() {
   const bar = $('adminBar');
-  bar.hidden = !(isAdmin() || canBan()) || mode === 'menu';
-  $('downBtn').hidden = !(isTouch && isAdmin() && powers.fly && mode !== 'menu');
+  bar.hidden = !(hasPowers() || canBan()) || mode === 'menu';
+  $('downBtn').hidden = !(isTouch && canFly() && powers.fly && mode !== 'menu');
   $('hitBtn').hidden = !(isTouch && canBan() && powers.hammer && mode !== 'menu');
-  $('jumpBtn').textContent = mode === 'skate' ? 'Ollie' : (isAdmin() && powers.fly ? 'Hoch' : 'Sprung');
+  $('jumpBtn').textContent = mode === 'skate' ? 'Ollie' : (canFly() && powers.fly ? 'Hoch' : 'Sprung');
   if (bar.hidden) return;
-  const items = isRace(mode) || !isAdmin() ? [] : [['fly', 'Fliegen', 'F']];
+  const items = isRace(mode) || !canFly() ? [] : [['fly', 'Fliegen', 'F']];
   if (canBan() && !isRace(mode) && !['fight', 'blaster'].includes(mode)) items.push(['hammer', 'Bann-Hammer', 'H']);
-  if (isMain() && !isRace(mode)) items.push(['god', 'Unsterblich', 'U']);
-  if (mode === 'obby' && isAdmin()) items.push(['build', 'Bauen', 'B']);
+  if (canGod() && !isRace(mode)) items.push(['god', 'Unsterblich', 'U']);
+  if (mode === 'obby' && canBuildPow()) items.push(['build', 'Bauen', 'B']);
   bar.innerHTML = '';
   for (const [k, label, key] of items) {
     const b = document.createElement('button'); b.className = 'btn';
@@ -3174,7 +3263,7 @@ function renderAdminBar() {
       }
     }
   }
-  if (NET.me && NET.me.owner && NET.open) { const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = 'Nachricht'; onTap(nb, openAnnAsk); bar.appendChild(nb); const cb = document.createElement('button'); cb.className = 'btn'; cb.textContent = 'Countdown'; onTap(cb, openCdAsk); bar.appendChild(cb); const pb = document.createElement('button'); pb.className = 'btn'; pb.textContent = 'Abstimmung'; onTap(pb, openPollAsk); bar.appendChild(pb); }
+  if (NET.me && NET.me.owner && NET.open) { const fb = document.createElement('button'); fb.className = 'btn'; fb.textContent = 'Gründer'; onTap(fb, openFounderMenu); bar.appendChild(fb); }
   if (!canBan()) return;
   const g = currentGame(), n = adminData.bans[g].length + ((NET.admin && NET.admin.bans[g]) || []).length;
   const lb = document.createElement('button'); lb.className = 'btn';
@@ -5715,7 +5804,7 @@ Object.assign(MINI, {
     update(dt) {
       const M = mg, live = mode === 'moon';
       // wenig Schwerkraft: ein Teil der Erdanziehung wird wieder aufgehoben
-      if (!P.onGround && !(isAdmin() && powers.fly)) P.vel.y += 40 * 0.62 * dt;
+      if (!P.onGround && !(canFly() && powers.fly)) P.vel.y += 40 * 0.62 * dt;
       if (live) { M.time -= dt; game.time += dt; }
       for (const s of M.stars) { if (s.taken) continue; s.m.rotation.y += dt * 2; if (live && s.m.position.distanceTo(tmpV.set(P.pos.x, P.pos.y + 1, P.pos.z)) < 1.4) { s.taken = true; s.m.visible = false; M.got++; beep('coin'); earn(2); popFx(s.m.position, 0xffd23f); } }
       if (live && P.pos.y < -15 && !isGod()) { feed('Ins All gefallen! Zurück zum Start'); P.pos.copy(P.spawn); P.vel.set(0, 0, 0); }
@@ -7063,7 +7152,7 @@ function updateHorror(dt) {
   }
   const gh = H.ghost, gp = gh.g.position;
   const dx = P.pos.x - gp.x, dz = P.pos.z - gp.z, d = Math.hypot(dx, dz);
-  const safe = isAdmin() && powers.fly;
+  const safe = canFly() && powers.fly;
   if (live && d < 15 && !safe) {
     gp.x += dx / d * 3.8 * dt; gp.z += dz / d * 3.8 * dt; gh.g.rotation.y = Math.atan2(dx, dz);
     if (!gh.chasing) { gh.chasing = true; gh.snd = 3.5; ghostSound(); } else if ((gh.snd -= dt) <= 0) { gh.snd = 3.5; ghostSound(); }
@@ -7091,7 +7180,26 @@ function showResult(title, rows) {
 }
 
 // ---------- Spiele-Tab: Sperren und Postfach ----------
+// Private Server (kosten Münzen oder Kristalle, Haupt-Erfinder gratis)
+const PRIV_COINS = 3000, PRIV_GEMS = 30;
+function renderPriv() {
+  const sel = $('privGame'); if (!sel) return;
+  if (!sel.options.length) sel.innerHTML = Object.entries(GAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const on = !!(NET.open && NET.me), free = !!(NET.me && NET.me.role === 'creator');
+  const buy = $('privBuy');
+  buy.innerHTML = !on ? '<p class="small" style="margin:0">Private Server gibt es nur online. Melde dich im Tab <b>Freunde</b> an.</p>' : free
+    ? '<button class="btn primary" type="button" data-pay="coins" style="flex:1">Gratis erstellen (Haupt-Erfinder)</button>'
+    : `<button class="btn primary" type="button" data-pay="coins" style="flex:1"${profile.coins < PRIV_COINS ? ' disabled' : ''}><i class="coin"></i> ${PRIV_COINS.toLocaleString('de-DE')} Münzen</button><button class="btn" type="button" data-pay="gems" style="flex:1"${(profile.gems || 0) < PRIV_GEMS ? ' disabled' : ''}><i class="gem"></i> ${PRIV_GEMS} Kristalle</button>`;
+  buy.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => netSend({ t: 'privCreate', game: $('privGame').value, pay: b.dataset.pay }));
+  const mine = (NET.me && NET.me.priv) || [];
+  $('privMine').innerHTML = mine.length ? '<div class="label" style="margin:0">Deine privaten Server</div><ul class="privList">' + mine.map(v => `<li${v.code === NET.privNew ? ' style="background:#fff3c4"' : ''}><span class="pc">${esc(v.code)}</span><span class="small">${esc(GAMES[v.game] || v.game)} · noch ${Math.max(1, Math.round((v.end - Date.now()) / 3600e3))} Std.</span><button class="btn" type="button" data-pcopy="${esc(v.code)}">Code kopieren</button><button class="btn go" type="button" data-pgo="${esc(v.code)}">Spielen</button></li>`).join('') + '</ul><p class="small" style="margin:0">Schick deinen Freunden den Code. Sie geben ihn oben bei „Server-Code“ ein.</p>' : '';
+  $('privMine').querySelectorAll('[data-pgo]').forEach(b => b.onclick = () => netSend({ t: 'privJoin', code: b.dataset.pgo }));
+  $('privMine').querySelectorAll('[data-pcopy]').forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.pcopy); toast('Code kopiert'); } catch (e) { toast(b.dataset.pcopy); } });
+}
+$('privJoinF').onsubmit = e => { e.preventDefault(); const c = $('privCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) { toast('Der Code hat 6 Zeichen'); return; } if (!NET.open) { toast('Nur online'); return; } netSend({ t: 'privJoin', code: c }); $('privCode').value = ''; };
+$('privCode').addEventListener('keydown', e => e.stopPropagation());
 function renderGames() {
+  renderPriv();
   for (const [id, g, label] of [['playObby', 'obby', 'Spielen'], ['playBuild', 'build', 'Bauen'], ['playRace', 'race', 'Fahren'], ['playSkate', 'skate', 'Skaten'], ['playFight', 'fight', 'Kämpfen'], ['playBlaster', 'blaster', 'Spielen'], ['playHorror', 'horror', 'Spielen'], ...Object.keys(MINI).map(k => ['play_' + k, k, 'Spielen'])]) {
     const btn = $(id), card = btn.closest('.game'), banned = isBanned(g, profile.name), young = !ageOk(g);
     btn.disabled = banned || young; btn.textContent = banned ? 'Gesperrt' : young ? 'Ab ' + GAME_AGE[g] : label;
@@ -7132,14 +7240,19 @@ function feed(t) {
   while (f.children.length > 4) f.firstChild.remove();
   setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 450); }, 3800);
 }
-// Nachricht vom Gründer an alle: Banner oben, bleibt bis OK (höchstens 30 Sekunden)
+// Nachricht vom Gründer an alle: dunkles Band oben ohne Kasten, verschwindet von allein
+function showBand(text, name, head) {
+  const b = $('band'); $('bnText').textContent = text; $('bnName').textContent = name || ''; $('bnName').hidden = !name;
+  $('bnHead').hidden = !head; if (head) $('bnHead').src = head;
+  b.classList.remove('out'); b.hidden = false; clearTimeout(showBand.t); clearTimeout(showBand.t2);
+  const ms = Math.min(16000, 6000 + text.length * 70);
+  showBand.t = setTimeout(() => b.classList.add('out'), ms); showBand.t2 = setTimeout(() => { b.hidden = true; }, ms + 650);
+}
 function showAnnounce(m) {
-  $('anTitle').textContent = (m.by || 'Gründer') + ' · Gründer';
-  const hd = m.look ? headShot(m.look) : ''; $('anHead').hidden = !hd; if (hd) $('anHead').src = hd;
-  $('anText').textContent = m.text; $('announce').hidden = false; beep('check');
-  clearTimeout(showAnnounce.t); showAnnounce.t = setTimeout(closeAnnounce, 30000);
+  showBand(m.text, (m.by || 'Gründer') + ' · Gründer', m.look ? headShot(m.look) : ''); beep('check');
   store.set('klotzwelt-ansage', m.at);
 }
+const giftBanner = t => showBand(t, 'Geschenk für alle', '');
 // Kopf einer Figur als kleines Bild (für die Gründer-Nachricht)
 function headShot(look) {
   try {
@@ -7170,20 +7283,22 @@ function cdTick() {
   if (live !== el.classList.contains('now')) { el.classList.toggle('now', live); if (live) { beep('check'); toast(CD.title + ' startet!'); } }
   el.hidden = false; cdPlace();
 }
-// im Menü über der Spielwelt links, im Spiel unter der oberen Leiste (das macht fitTopBar)
-function cdPlace() {
-  const el = $('cdown'); if (el.hidden) return;
-  if (mode === 'menu') { const pn = $('sheet'); const pl = pn ? pn.getBoundingClientRect().left : 0, l = pl > innerWidth * 0.3 ? pl : innerWidth; el.style.left = Math.round(Math.max(el.offsetWidth / 2 + 10, l / 2)) + 'px'; el.style.top = ''; }
-  else el.style.left = '';
-}
-// im Menü: Abstimmung links über der Spielwelt, unter dem Countdown
-function pollPlace() {
-  const el = $('poll'); if (el.hidden || mode !== 'menu') return;
+// Im Menü: Countdown, Abstimmung und Nachrichten-Band über der Spielwelt (links neben dem Menü), unter Logo und Namen.
+// Im Spiel ordnet fitTopBar sie unter der oberen Leiste an.
+function menuOverlays() {
+  if (mode !== 'menu') return;
   const pn = $('sheet'), pl = pn ? pn.getBoundingClientRect().left : 0, wide = pl > innerWidth * 0.3;
-  el.style.width = wide ? Math.min(520, pl - 28) + 'px' : ''; el.style.left = wide ? Math.round(pl / 2) + 'px' : '';
-  const cd = $('cdown'); el.style.top = (!cd.hidden ? Math.round(cd.getBoundingClientRect().bottom + 8) : 70) + 'px';
+  const bb = document.querySelector('#topbar .brandbox'), tb = $('topbar');
+  let y = Math.max(bb ? bb.getBoundingClientRect().bottom : 0, wide ? 0 : (tb ? tb.getBoundingClientRect().bottom : 0)) + 8;
+  for (const id of ['cdown', 'poll', 'band']) {
+    const el = $(id); if (el.hidden) continue;
+    el.style.left = wide ? Math.round(pl / 2) + 'px' : ''; el.style.width = id === 'poll' && wide ? Math.min(520, pl - 28) + 'px' : id === 'band' && wide ? 'max-content' : '';
+    if (id === 'band' && wide) el.style.maxWidth = (pl - 20) + 'px'; else if (id === 'band') el.style.maxWidth = '';
+    el.style.top = Math.round(y) + 'px'; y = el.getBoundingClientRect().bottom + 8;
+  }
 }
-setInterval(pollPlace, 300);
+const cdPlace = menuOverlays;
+setInterval(menuOverlays, 250);
 setInterval(cdTick, 500);
 // Abstimmung vom Gründer: Frage, Balken mit den Stimmen, Knöpfe zum Abstimmen
 const POLL_COL = ['#f5c518', '#e2453c', '#3b7de0', '#2fbf6b'];
@@ -7203,7 +7318,7 @@ function pollShow(m) {
       const seg = document.createElement('i'); seg.style.background = POLL_COL[i]; $('pBar').appendChild(seg);
     });
   }
-  pollDraw(); $('poll').hidden = false;
+  $('poll').classList.toggle('two', m.opts.length === 2); pollDraw(); $('poll').hidden = false;
   if (m.done) PL.hideT = setTimeout(() => { $('poll').hidden = true; }, 10000);
 }
 function pollDraw() {
@@ -7211,9 +7326,11 @@ function pollDraw() {
   const tot = m.counts.reduce((a, b) => a + b, 0), two = m.opts.length === 2, mx = Math.max(...m.counts);
   const left = Math.max(0, Math.ceil((m.end - (Date.now() + PL.off)) / 1000)), done = m.done || left <= 0;
   const winners = m.opts.filter((o, i) => m.counts[i] === mx && mx > 0);
-  $('pQ').textContent = done ? m.q + ' · ' + (winners.length === 1 ? 'Gewonnen: ' + winners[0] : mx ? 'Gleichstand!' : 'Keine Stimmen') : m.q + ' (' + (left >= 60 ? Math.floor(left / 60) + 'm ' + String(left % 60).padStart(2, '0') + 's' : left + 's') + ')';
-  [...$('pBar').children].forEach((seg, i) => { seg.style.width = (tot ? m.counts[i] / tot * 100 : 100 / m.opts.length) + '%'; });
-  $('pN0').textContent = two ? m.counts[0].toLocaleString('de-DE') : ''; $('pN1').textContent = two ? m.counts[1].toLocaleString('de-DE') : '';
+  const tt = done ? (winners.length === 1 ? 'Gewonnen: ' + winners[0] : mx ? 'Gleichstand!' : 'Keine Stimmen') : (left >= 60 ? Math.floor(left / 60) + 'm ' + String(left % 60).padStart(2, '0') + 's' : left + 's');
+  if ($('pQt').textContent !== m.q) $('pQt').textContent = m.q;
+  const pt = $('pT'); pt.textContent = tt; pt.classList.toggle('hurry', !done && left <= 10); pt.classList.toggle('win', done);
+  [...$('pBar').children].forEach((seg, i) => { const pc = tot ? m.counts[i] / tot * 100 : 100 / m.opts.length; seg.style.width = pc + '%'; seg.textContent = tot && pc >= 12 ? Math.round(pc) + '%' : ''; });
+  for (const [k, id] of [[0, 'pN0'], [1, 'pN1']]) { const el = $(id), v = two ? m.counts[k].toLocaleString('de-DE') : ''; if (el.textContent !== v) { if (el.textContent) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 160); } el.textContent = v; } }
   $('pN0').hidden = $('pN1').hidden = !two;
   [...$('pOpts').children].forEach((b, i) => {
     const t = m.opts[i] + (two ? '' : ' · ' + m.counts[i]); if (b.textContent !== t) b.textContent = t;
@@ -7225,6 +7342,7 @@ function pollVote(i) {
   if (!NET.open) { toast('Abstimmen geht nur online'); return; }
   if (PL.mine === i) return;
   netSend({ t: 'pollVote', id: m.id, i }); PL.mine = i; store.set('klotzwelt-stimme', { id: m.id, i }); beep('equip'); pollDraw();
+  const b = $('pOpts').children[i]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
 setInterval(() => { if (PL.p && !$('poll').hidden) pollDraw(); }, 500);
 function openPollAsk() {
@@ -7242,6 +7360,91 @@ $('paYes').onclick = () => {
   $('paQ').value = ''; document.querySelectorAll('#pollAsk .paO').forEach(x => { x.value = ''; });
 };
 document.querySelectorAll('#pollAsk .field').forEach(x => x.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('paNo').click(); }));
+// Gründer-Menü im Spiel: ein Knopf statt vieler
+function openFounderMenu() { $('fMenu').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock(); }
+$('fmClose').onclick = () => { $('fMenu').hidden = true; };
+$('fMenu').querySelector('.fmGrid').onclick = e => {
+  const b = e.target.closest('[data-fm]'); if (!b) return; $('fMenu').hidden = true;
+  ({ ann: openAnnAsk, cd: openCdAsk, poll: openPollAsk, all: openAllAsk })[b.dataset.fm]();
+};
+// Für alle: Geschenke, Kristall-Regen, Kräfte
+function segPick(box) { box.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of box.children) x.setAttribute('aria-pressed', String(x === b)); }; }
+segPick($('alRain')); segPick($('alMin'));
+$('alPw').onclick = e => { const b = e.target.closest('.chip'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); };
+function openAllAsk() {
+  $('allAsk').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock();
+  const on = Object.keys(EV.pw || {}).filter(k => evPow(k)), nm = { fly: 'Fliegen', god: 'Unsterblich', build: 'Bauen' };
+  $('alPwNow').textContent = on.length ? 'Gerade an: ' + on.map(k => nm[k]).join(', ') + ' (noch ' + Math.ceil((EV.end - Date.now() - EV.off) / 60000) + ' Min.)' : 'Gerade hat niemand extra Kräfte.';
+}
+$('alClose').onclick = () => { $('allAsk').hidden = true; };
+const numOf = id => Math.max(0, Math.round(Number($(id).value) || 0));
+$('alGive').onclick = () => {
+  const m = { t: 'giveAll', coins: numOf('alCoins'), gems: numOf('alGems'), wins: numOf('alWins'), speed: numOf('alSpeed') };
+  if (!m.coins && !m.gems && !m.wins && !m.speed) { toast('Gib eine Zahl ein'); return; }
+  netSend(m); for (const id of ['alCoins', 'alGems', 'alWins', 'alSpeed']) $(id).value = '';
+};
+$('alRainGo').onclick = () => { const b = $('alRain').querySelector('[aria-pressed="true"]'); netSend({ t: 'gemRain', n: b ? +b.dataset.n : 30 }); $('allAsk').hidden = true; };
+$('alPwGo').onclick = () => {
+  const on = k => $('alPw').querySelector('[data-pw="' + k + '"]').getAttribute('aria-pressed') === 'true', b = $('alMin').querySelector('[aria-pressed="true"]');
+  if (!on('fly') && !on('god') && !on('build')) { toast('Wähle mindestens eine Kraft'); return; }
+  netSend({ t: 'evPowers', fly: on('fly'), god: on('god'), build: on('build'), minutes: b ? +b.dataset.m : 15 }); $('allAsk').hidden = true;
+};
+$('alPwOff').onclick = () => { netSend({ t: 'evPowers', off: true }); $('allAsk').hidden = true; };
+document.querySelectorAll('#allAsk .field').forEach(x => x.addEventListener('keydown', e => e.stopPropagation()));
+// Kräfte für alle: an- und ausschalten, wenn die Zeit vorbei ist
+function evCheck(fresh) {
+  let ch = false;
+  if (powers.fly && !canFly()) { powers.fly = false; P.vel.y = 0; ch = true; }
+  if (powers.build && !canBuildPow()) { powers.build = false; $('toolbar').hidden = !canBuild(); ghost.visible = false; ch = true; }
+  if (powers.god && !canGod()) { powers.god = false; ch = true; }
+  if (fresh) {
+    const on = ['fly', 'god', 'build'].filter(evPow), nm = { fly: 'Fliegen', god: 'Unsterblich', build: 'Bauen' };
+    if (on.length && !isAdmin()) showBand('Du kannst jetzt: ' + on.map(k => nm[k]).join(', ') + '! Knöpfe oben rechts' + (isTouch ? '' : ' (F, U, B)') + '.', 'Geschenk vom Gründer', '');
+    ch = true;
+  }
+  if (ch) { renderAdminBar(); if (typeof renderStats === 'function' && mode !== 'menu') renderStats(); }
+}
+setInterval(() => { if (EV.end) evCheck(false); }, 2000);
+// Kristall-Regen: Kristalle fallen rund um den Spieler, einsammeln durch Berühren
+const GEMS = { list: [], pend: null };
+function gemRainStart(m) {
+  showBand('Kristall-Regen! Sammle die Kristalle ein.', (m.by || 'Gründer') + ' · Gründer', '');
+  beep('check');
+  if (mode === 'menu' || mode === 'win' || !P) { GEMS.pend = { n: m.n, at: Date.now() }; return; }
+  gemSpawn(m.n);
+}
+function gemSpawn(n) {
+  if (isRace(mode)) { const k = Math.ceil(n / 3); profile.gems = (profile.gems || 0) + k; saveProfile(); showBand('+' + k + ' Kristalle aus dem Regen!', 'Kristall-Regen', ''); return; }
+  const geo = gemSpawn.geo || (gemSpawn.geo = new THREE.OctahedronGeometry(0.42, 0));
+  const mat = gemSpawn.mat || (gemSpawn.mat = new THREE.MeshStandardMaterial({ color: 0x5fe3f5, emissive: 0x1a7f99, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.1, flatShading: true }));
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = 3 + Math.sqrt(Math.random()) * 16;
+    const g = new THREE.Mesh(geo, mat); g.scale.y = 1.4;
+    const ty = P.pos.y + 1.1 + Math.random() * 0.6;
+    g.position.set(P.pos.x + Math.cos(a) * r, ty + 14 + Math.random() * 8, P.pos.z + Math.sin(a) * r);
+    scene.add(g); GEMS.list.push({ g, ty, vy: 0, t: 0, ph: Math.random() * 6, mode });
+  }
+}
+function updateGems(dt) {
+  if (GEMS.pend && mode !== 'menu' && mode !== 'win' && P) { if (Date.now() - GEMS.pend.at < 180000) gemSpawn(GEMS.pend.n); GEMS.pend = null; }
+  if (!GEMS.list.length) return;
+  for (let i = GEMS.list.length - 1; i >= 0; i--) {
+    const o = GEMS.list[i], g = o.g; o.t += dt;
+    let gone = o.mode !== mode || o.t > 90;
+    if (!gone) {
+      if (g.position.y > o.ty) { o.vy -= 30 * dt; g.position.y = Math.max(o.ty, g.position.y + o.vy * dt); }
+      else g.position.y = o.ty + Math.sin(o.t * 2.4 + o.ph) * 0.18;
+      g.rotation.y += dt * 2.2;
+      const dx = g.position.x - P.pos.x, dz = g.position.z - P.pos.z, dy = g.position.y - (P.pos.y + 1);
+      if (dx * dx + dz * dz < 2.6 && Math.abs(dy) < 2.4) {
+        profile.gems = (profile.gems || 0) + 1; gemSave(); beep('coin');
+        floatPts('+1 Kristall', g.position.clone(), 'gem'); popFx(g.position.clone(), 0x5fe3f5); gone = true;
+      }
+    }
+    if (gone) { scene.remove(g); GEMS.list.splice(i, 1); }
+  }
+}
+function gemSave() { clearTimeout(gemSave.t); $('gemCount') && ($('gemCount').textContent = profile.gems.toLocaleString('de-DE')); gemSave.t = setTimeout(saveProfile, 600); }
 function openCdAsk() {
   $('cdAsk').hidden = false; $('cdaOff').hidden = !CD.title; if (CD.title && !$('cdaName').value) $('cdaName').value = CD.title;
   resetInput(); if (document.pointerLockElement) document.exitPointerLock();
@@ -7262,8 +7465,7 @@ $('cdaYes').onclick = () => {
   netSend({ t: 'countdown', title: t, minutes: Math.round(mi * 10) / 10 }); $('cdAsk').hidden = true; $('cdaMin').value = ''; $('cdaTime').value = '';
 };
 for (const id of ['cdaName', 'cdaMin', 'cdaTime']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('cdaYes').click(); if (e.key === 'Escape') $('cdaNo').click(); });
-function closeAnnounce() { $('announce').hidden = true; clearTimeout(showAnnounce.t); }
-$('anClose').onclick = closeAnnounce;
+function closeAnnounce() { $('band').hidden = true; }
 // Gründer im Spiel: Nachricht schreiben, ohne ins Menü zu gehen
 function openAnnAsk() { $('annAsk').hidden = false; resetInput(); if (document.pointerLockElement) document.exitPointerLock(); setTimeout(() => $('aaText').focus(), 50); }
 $('aaChips').onclick = e => { const c = e.target.closest('.chip'); if (c) $('aaText').value = c.textContent; };
@@ -7286,11 +7488,12 @@ function netConnect() {
   };
   ws.onerror = () => {};
 }
-function profilePayload() { return { coins: profile.coins, owned: profile.owned, wear: profile.wear, body: profile.body, shape: profile.shape, gender: profile.gender || null, boardCustom: profile.boardCustom || null }; }
+function profilePayload() { return { coins: profile.coins, gems: profile.gems || 0, owned: profile.owned, wear: profile.wear, body: profile.body, shape: profile.shape, gender: profile.gender || null, boardCustom: profile.boardCustom || null }; }
 function applyServerProfile(me) {
   const sp = me.profile;
   if (sp && Array.isArray(sp.owned) && sp.owned.length) {
     profile.coins = sp.coins;
+    if (sp.gems != null) profile.gems = sp.gems;
     profile.owned = sp.owned.filter(id => ITEM[id]);
     for (const id of DEFAULT_PROFILE.owned) if (!profile.owned.includes(id)) profile.owned.push(id);
     profile.wear = Object.assign(clone(DEFAULT_PROFILE.wear), sp.wear || {});
@@ -7307,7 +7510,7 @@ function applyServerProfile(me) {
 const AGE = { u13: 'unter 13', '13-17': '13 bis 17', '18+': '18 und älter' };
 function netHandle(m) {
   switch (m.t) {
-    case 'auth':
+    case 'auth': setTimeout(renderPriv, 0);
       NET.me = m.me; store.set('klotzwelt-token', m.token); NET.msg = '';
       applyServerProfile(m.me);
       if (mode !== 'menu' && mode !== 'win') netJoinGame(mode);
@@ -7317,10 +7520,18 @@ function netHandle(m) {
     case 'social': NET.social = m; updateFriendDot(); renderFriendsIfOpen(); break;
     case 'error': NET.msg = m.msg; NET.msgBad = true; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
     case 'notice': NET.msg = m.msg; NET.msgBad = false; feed(m.msg); renderFriendsIfOpen(); renderAdminIfOpen(); break;
-    case 'me': if (m.setCoins != null) { profile.coins = m.setCoins; saveProfile(); feed('Der Gründer hat deine Münzen auf ' + m.setCoins + ' gesetzt.'); }
+    case 'me': setTimeout(renderPriv, 0); if (m.setWallet) { profile.coins = m.setWallet.coins; profile.gems = m.setWallet.gems; saveProfile(); } if (m.setCoins != null) { profile.coins = m.setCoins; saveProfile(); feed('Der Gründer hat deine Münzen auf ' + m.setCoins + ' gesetzt.'); }
       NET.me = Object.assign({}, NET.me, m.me); if (m.me && m.me.name && m.me.name !== profile.name) { profile.name = m.me.name; NET.lastName = m.me.name; saveProfile(); } if (!canBan() && powers.hammer) { powers.hammer = false; syncHammer(); } rebuildAvatar(); $('coinCount').innerHTML = coinText(); if (mode === 'menu' && currentTab === 'shop') renderShop(); renderAdminBar(); renderAdminIfOpen(); if (mode === 'menu' && currentTab === 'games') renderGames(); break;
     case 'acctList': NET.acctList = m.list; NET.acctTotal = m.total; renderAdminIfOpen(); break;
     case 'acctInfo': if (m.acct) { NET.acct = m.acct; renderAdminIfOpen(); } else if (m.refresh) netSend({ t: 'acctInfo', name: m.refresh }); break;
+    case 'gemGift': profile.gems = (profile.gems || 0) + m.gems; saveProfile(); beep('buy'); giftBanner(m.from + ' schenkt allen ' + m.gems + ' Kristalle!'); break;
+    case 'gemRain': gemRainStart(m); break;
+    case 'evPowers': EV.pw = m.pw || {}; EV.end = m.end || 0; EV.off = (m.now || Date.now()) - Date.now(); evCheck(true); renderAdminIfOpen(); break;
+    case 'privMade': NET.privNew = m.code; beep('buy'); if (mode === 'menu') renderGames(); break;
+    case 'privGo':
+      if (!ageOk(m.game)) { feed(GAMES[m.game] + ' ist erst ab ' + GAME_AGE[m.game] + ' Jahren.'); break; }
+      feed('Privater Server ' + m.code + (m.owner ? ' von ' + m.owner : '') + ': ' + GAMES[m.game]);
+      NET.pendingRoom = 'priv-' + m.code; enterPlay(m.game); break;
     case 'poll': { const was = PL.p ? PL.p.id + ':' + PL.p.done : ''; pollShow(m); if (was !== (PL.p ? PL.p.id + ':' + PL.p.done : '')) renderAdminIfOpen(); break; }
     case 'pollMine': if (PL.p && PL.p.id === m.id) { PL.mine = m.i; pollDraw(); } break;
     case 'countdown': {
@@ -7329,7 +7540,7 @@ function netHandle(m) {
     }
     case 'announce': {
       NET.announce = m.text ? { text: m.text, by: m.by, at: m.at } : null;
-      if (!m.text) { $('announce').hidden = true; renderAdminIfOpen(); break; }
+      if (!m.text) { closeAnnounce(); renderAdminIfOpen(); break; }
       if (store.get('klotzwelt-ansage', 0) !== m.at || (NET.me && NET.me.owner)) showAnnounce(m);
       renderAdminIfOpen(); break;
     }
@@ -7339,7 +7550,7 @@ function netHandle(m) {
       st.steps = Math.max(0, st.steps + sp); st.total = Math.max(0, st.total + Math.max(0, sp)); st.wins = Math.max(0, st.wins + wn); keySave();
       const part = [sp ? Math.abs(sp).toLocaleString('de-DE') + ' Speed' : '', wn ? Math.abs(wn).toLocaleString('de-DE') + ' Siege' : ''].filter(Boolean).join(' und ');
       const plus = sp > 0 || wn > 0; beep(plus ? 'buy' : 'remove');
-      feed('Tasten-Rausch: Der Gründer hat dir ' + part + (plus ? ' geschenkt!' : ' weggenommen.')); toast(plus ? '+ ' + part : '- ' + part);
+      if (m.all) giftBanner('Tasten-Rausch: Der Gründer schenkt allen ' + part + '!'); else feed('Tasten-Rausch: Der Gründer hat dir ' + part + (plus ? ' geschenkt!' : ' weggenommen.')); toast(plus ? '+ ' + part : '- ' + part);
       if (!$('kshop').hidden) renderKeyShop();
       break;
     }
@@ -7351,6 +7562,7 @@ function netHandle(m) {
       break;
     case 'roomJoined':
       NET.room = m.room; NET.roomGame = m.game; NET.myId = m.you; clearPeers();
+      if (String(m.room).startsWith('priv-')) showBand('Privater Server ' + m.room.slice(5) + ': Nur wer den Code hat, kommt rein.', 'Privater Server', '');
       for (const pl of m.players) addPeer(pl);
       if (m.players.length) feed(m.players.length === 1 ? '1 Mitspieler ist hier' : m.players.length + ' Mitspieler sind hier');
       break;
@@ -7358,7 +7570,7 @@ function netHandle(m) {
     case 'playerLeave': { const pr = NET.peers.get(m.id); if (pr) feed(pr.name + ' ist gegangen'); removePeer(m.id); break; }
     case 'states': for (const [id, st] of m.list) { const pr = NET.peers.get(id); if (pr) pr.target = st; } break;
     case 'hit': gotHit(m); break;
-    case 'gift': profile.coins = Math.max(0, profile.coins + m.coins); saveProfile(); beep(m.coins > 0 ? 'buy' : 'remove'); feed(m.coins > 0 ? m.from + ' hat dir ' + m.coins + ' Münzen geschenkt!' : m.from + ' hat dir ' + (-m.coins) + ' Münzen weggenommen.'); break;
+    case 'gift': profile.coins = Math.max(0, profile.coins + m.coins); saveProfile(); beep(m.coins > 0 ? 'buy' : 'remove'); if (m.all) { giftBanner(m.from + ' schenkt allen ' + m.coins.toLocaleString('de-DE') + ' Münzen!'); break; } feed(m.coins > 0 ? m.from + ' hat dir ' + m.coins + ' Münzen geschenkt!' : m.from + ' hat dir ' + (-m.coins) + ' Münzen weggenommen.'); break;
     case 'ko': gotKo(m); break;
     case 'shot': if (arena && mode === 'blaster') shoot(new V3(...m.a), new V3(...m.b), m.col, 'v', 0, 70, true); break;
     case 'look': { const pr = NET.peers.get(m.id); if (pr) { pr.look = m.look; buildPeerMesh(pr); } break; }
@@ -7595,8 +7807,9 @@ function fitTopBar() {
     st.style.top = y + 'px'; st.style.maxWidth = (innerWidth - 28) + 'px';
     y = rectOf(st).bottom + 8;
   }
-  const cdEl = $('cdown'); if (shown(cdEl)) { cdEl.style.top = Math.round(y) + 'px'; y = rectOf(cdEl).bottom + 8; }
+  const cdEl = $('cdown'); if (shown(cdEl)) { cdEl.style.left = ''; cdEl.style.top = Math.round(y) + 'px'; y = rectOf(cdEl).bottom + 8; }
   const plEl = $('poll'); if (shown(plEl)) { plEl.style.left = ''; plEl.style.width = ''; plEl.style.top = Math.round(y) + 'px'; y = rectOf(plEl).bottom + 8; }
+  const bnEl = $('band'); if (shown(bnEl)) { bnEl.style.left = ''; bnEl.style.maxWidth = ''; bnEl.style.width = ''; bnEl.style.top = Math.round(y) + 'px'; y = rectOf(bnEl).bottom + 8; }
   // Start-Karte und Hinweis teilen sich denselben Platz (der Hinweis wartet, solange die Karte da ist)
   if (shown(gc)) { gc.style.top = Math.round(y) + 'px'; y = rectOf(gc).bottom + 10; }
   if (h) { h.style.top = Math.round(y) + 'px'; if (!h.classList.contains('gone') && h.textContent.trim() && shown(h)) y = rectOf(h).bottom + 10; }
@@ -8018,7 +8231,7 @@ function animateAvatar(dt) {
   u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
   u.armL.rotation.x = P.onGround ? -sw : -2.6; u.armR.rotation.x = P.onGround ? sw : -2.6;
   if (u.back) u.back.traverse(c => { if (c.userData.flame) c.scale.y = 0.7 + Math.random() * 0.6 + (P.onGround ? 0 : 0.8); });
-  if (isAdmin() && powers.fly && mode !== 'menu') { u.armL.rotation.x = u.armR.rotation.x = -2.9; u.legL.rotation.x = 0.15; u.legR.rotation.x = -0.1; }
+  if (canFly() && powers.fly && mode !== 'menu') { u.armL.rotation.x = u.armR.rotation.x = -2.9; u.legL.rotation.x = 0.15; u.legR.rotation.x = -0.1; }
   if (u.hammer) { if (swing > 0) swing = Math.max(0, swing - dt); u.armR.rotation.x = swing > 0 ? -2.8 + (1 - swing / 0.3) * 2.4 : -1.3; }
   avatar.position.copy(P.pos); avatar.rotation.y = P.facing;
 }
@@ -8028,7 +8241,7 @@ function updatePlayer(dt) {
     if (dead <= 0) { for (const d of debris) world.remove(d.o); debris = []; dead = 0; respawn(); avatar.visible = true; }
     return;
   }
-  const active = mode === 'obby' || mode === 'build' || mode === 'horror' || mode === 'fight' || mode === 'blaster' || !!MINI[mode] || (mode === 'skate' && isAdmin() && powers.fly);
+  const active = mode === 'obby' || mode === 'build' || mode === 'horror' || mode === 'fight' || mode === 'blaster' || !!MINI[mode] || (mode === 'skate' && canFly() && powers.fly);
   if (mode === 'skate' && skate && !skate.wasFly) { skate.wasFly = true; skate.board.visible = false; rebuildAvatar(); }
   let f = 0, r = 0;
   if (active) {
@@ -8041,7 +8254,7 @@ function updatePlayer(dt) {
   let mx = fx * f + rx * r, mz = fz * f + rz * r;
   const ml = Math.hypot(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; }
-  const flying = isAdmin() && powers.fly, spd = flying ? flySpeed : SPEED * runMul;
+  const flying = canFly() && powers.fly, spd = flying ? flySpeed : SPEED * runMul;
   const accel = P.onGround || flying ? 18 : 7;
   P.vel.x += (mx * spd - P.vel.x) * Math.min(1, accel * dt);
   P.vel.z += (mz * spd - P.vel.z) * Math.min(1, accel * dt);
@@ -8124,6 +8337,7 @@ function frame(now) {
   tAll += dt;
   if (mode !== 'menu') { fitTopBar(); layoutOverlays(); }
   updateMovers();
+  updateGems(dt);
   updateParts(dt);
   updateBots(dt);
   if (avatar.userData.tag) avatar.userData.tag.visible = mode !== 'menu' && playingGame() !== 'maze';
@@ -8143,7 +8357,7 @@ function frame(now) {
     for (const c of world.children) if (c.userData.cloud) c.position.x += dt * 0.6;
   } else if (isRace(playingGame())) {
     updateRace(dt);
-  } else if (playingGame() === 'skate' && !(isAdmin() && powers.fly)) {
+  } else if (playingGame() === 'skate' && !(canFly() && powers.fly)) {
     if (skate && skate.wasFly) { skate.wasFly = false; skate.air = true; skate.vy = 0; skate.grind = null; skate.board.visible = true; rebuildAvatar(); }
     updateSkate(dt);
   } else {
