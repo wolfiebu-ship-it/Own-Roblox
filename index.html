@@ -421,6 +421,9 @@ body.editing #stickZone { display: none; }
 /* Sprung-Knopf: orange und durchsichtig, beim Drücken kleiner und kräftiger */
 #jumpBtn, #driftBtn { background: rgba(255, 107, 61, .62); color: var(--paper); border: 3px solid rgba(255, 253, 246, .75); box-shadow: 0 0 0 3px rgba(29, 42, 68, .35), 0 4px 10px rgba(29, 42, 68, .25); -webkit-text-stroke: 2px rgba(29, 42, 68, .7); text-shadow: 0 2px 0 rgba(29, 42, 68, .45); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); transition: transform .08s, background .08s, box-shadow .08s; }
 #jumpBtn:active, #driftBtn:active, #jumpBtn.down, #driftBtn.down { transform: scale(.88); background: rgba(255, 107, 61, .92); border-color: var(--paper); box-shadow: 0 0 0 3px rgba(29, 42, 68, .5), 0 0 18px rgba(255, 140, 60, .7); }
+#klauBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(26px, calc(env(safe-area-inset-bottom, 0px) + 16px)); font-size: 20px; padding: 14px 26px; z-index: 6; white-space: nowrap; pointer-events: auto; }
+#klauBtn:disabled { opacity: .6; }
+html[data-device="phone"] #klauBtn { font-size: 15px; padding: 10px 18px; bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
 #jumpBtn, #driftBtn { position: absolute; right: max(24px, env(safe-area-inset-right, 0px)); bottom: max(80px, calc(env(safe-area-inset-bottom, 0px) + 70px)); width: 84px; height: 84px; border-radius: 50%; font-family: var(--display); font-size: 18px; touch-action: none; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 50%; height: 70%; touch-action: none; }
 #stick { pointer-events: none; opacity: .45; transition: opacity .15s; }
@@ -810,6 +813,7 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
   <div id="hint" class="gone"></div>
   <div id="stick" hidden><div id="knob"></div></div>
   <button class="btn primary" id="jumpBtn" hidden>Sprung</button>
+  <button class="btn primary" id="klauBtn" type="button" hidden></button>
   <div id="trickBtns" hidden>
     <button class="btn" type="button" data-tk="KeyK">Kickflip</button><button class="btn" type="button" data-tk="KeyJ">Heelflip</button><button class="btn" type="button" data-tk="KeyQ">Shove-it</button>
     <button class="btn" type="button" data-tk="KeyR">Backflip</button><button class="btn" type="button" data-tk="KeyF">Frontflip</button><button class="btn" type="button" data-tk="KeyE">Grab</button>
@@ -1483,12 +1487,12 @@ function saveAdmin() { store.set('klotzwelt-admin', adminData); }
 const GAMES = { obby: 'Himmelsparcours', build: 'Baukasten', race: 'Klotz-Rennen', skate: 'Skatepark', fight: 'Box-Ring', blaster: 'Blaster-Arena', horror: 'Gruselvilla',
   lava: 'Lava-Flucht', colors: 'Farb-Stopp', rush: 'Münzrausch', tag: 'Fangen', fall: 'Fallende Felder', tower: 'Himmelsturm', maze: 'Labyrinth', sumo: 'Schubs-Arena', soccer: 'Klotz-Fußball',
   ochs: 'Ochs am Berg', potato: 'Heiße Kartoffel', targets: 'Zielschießen', stack: 'Stapel-Turm', treasure: 'Schatzsuche', trampo: 'Trampolin-Park', snow: 'Schneeballschlacht', sprint: 'Hürdenlauf', moon: 'Mond-Hüpfer', balloon: 'Ballon-Jagd',
-  zombie: 'Zombie-Flucht', chairs: 'Reise nach Jerusalem', pirate: 'Piraten-Kanonen', duel: 'Wildwest-Duell', dino: 'Dino-Flucht', pumpkin: 'Kürbis-Jagd', keys: 'Tasten-Rausch' };
+  zombie: 'Zombie-Flucht', chairs: 'Reise nach Jerusalem', pirate: 'Piraten-Kanonen', duel: 'Wildwest-Duell', dino: 'Dino-Flucht', pumpkin: 'Kürbis-Jagd', keys: 'Tasten-Rausch', wusel: 'Wusel-Klau' };
 // Mindestalter pro Spiel. Admins dürfen alles spielen.
 const GAME_AGE = { horror: 8, fight: 8, blaster: 10 };
 const isRace = m => m === 'race' || m === 'moto';
 function normBans(b) {
-  const out = Object.fromEntries('obby build race moto skate fight blaster horror lava colors rush tag fall tower maze sumo soccer ochs potato targets stack treasure trampo snow sprint moon balloon zombie chairs pirate duel dino pumpkin keys'.split(' ').map(k => [k, []]));
+  const out = Object.fromEntries('obby build race moto skate fight blaster horror lava colors rush tag fall tower maze sumo soccer ochs potato targets stack treasure trampo snow sprint moon balloon zombie chairs pirate duel dino pumpkin keys wusel'.split(' ').map(k => [k, []]));
   if (Array.isArray(b)) out.obby = b.map(n => typeof n === 'string' ? { name: n, by: null, at: Date.now() } : n).filter(x => x && x.name);
   else if (b && typeof b === 'object') for (const k of Object.keys(out)) if (Array.isArray(b[k])) out[k] = b[k].filter(x => x && x.name);
   return out;
@@ -2694,7 +2698,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-22.2';
+const BUILD = '2026-12-22.3';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -2747,6 +2751,7 @@ addEventListener('keydown', e0 => {
     if (n !== undefined) setColor(n);
     if (e.code === 'KeyR') setTool(tool === 'place' ? 'remove' : 'place');
   }
+  if (e.code === 'KeyR' && mode === 'wusel') wuselAction();
 });
 addEventListener('keyup', e => { const vc = virtKey(e.code); if (vc) actionUp(vc); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -4736,6 +4741,123 @@ function mgEnd(won, title, rows, coinsWon) {
 }
 const pill = (label, val) => `<span class="pill">${label} <b>${val}</b></span>`;
 const npcNames = n => BOT_NAMES.filter(b => !isBanned(mg ? mg.key : 'obby', b)).slice(0, n);
+
+// ======================================================================
+// Wusel-Klau: eigene Wuselwesen kaufen, in der Base Taler verdienen, bei anderen klauen
+// ======================================================================
+const WR = { c: ['Gewöhnlich', '#9aa3b2', 0.9], r: ['Selten', '#3b7de0', 1], e: ['Episch', '#8b5cd6', 1.1], l: ['Legendär', '#f5c518', 1.22], m: ['Mythisch', '#e2453c', 1.35], s: ['Geheim', '#1d2a44', 1.5] };
+const WUSEL = [
+  { id: 'toast', n: 'Toastbert', r: 'c', p: 20, i: 1, col: 0xe0b06a, f: ['crust'] },
+  { id: 'gurke', n: 'Gurkolino', r: 'c', p: 35, i: 2, col: 0x5fae4a, f: ['bumps'] },
+  { id: 'socke', n: 'Sockenschnecke', r: 'c', p: 50, i: 3, col: 0xe8e2d4, f: ['shell'] },
+  { id: 'kiesel', n: 'Kieselkurt', r: 'c', p: 65, i: 4, col: 0x8f96a3, f: ['ears'] },
+  { id: 'wal', n: 'Wackelwal', r: 'r', p: 180, i: 9, col: 0x6fb8f0, f: ['tail', 'spout'] },
+  { id: 'brezel', n: 'Brezelbaron', r: 'r', p: 260, i: 13, col: 0xb5793a, f: ['hat'] },
+  { id: 'kaktus', n: 'Kaktuskarl', r: 'r', p: 340, i: 17, col: 0x3f9a5a, f: ['spikes', 'flower'] },
+  { id: 'muffin', n: 'Muffinmaus', r: 'r', p: 420, i: 21, col: 0xc98b5a, f: ['ears', 'cupcake'] },
+  { id: 'dackel', n: 'Donnerdackel', r: 'e', p: 1500, i: 70, col: 0x6a4fd6, f: ['ears', 'bolt', 'tail'] },
+  { id: 'spinne', n: 'Spaghettispinne', r: 'e', p: 2400, i: 110, col: 0xf2d27a, f: ['legs8', 'eyesBig'] },
+  { id: 'tiger', n: 'Teekannen-Tiger', r: 'e', p: 3300, i: 150, col: 0xf08a3c, f: ['stripes', 'spout', 'ears'] },
+  { id: 'rabe', n: 'Raketenrabe', r: 'l', p: 12000, i: 480, col: 0x2e3a55, f: ['wings', 'rocket'] },
+  { id: 'gans', n: 'Goldgans Gustav', r: 'l', p: 18000, i: 700, col: 0xf5c518, f: ['wings', 'crown'] },
+  { id: 'pingu', n: 'Pizzapinguin', r: 'l', p: 25000, i: 950, col: 0x1d2a44, f: ['belly', 'pizza'] },
+  { id: 'vulkan', n: 'Vulkanvogel', r: 'm', p: 90000, i: 3200, col: 0xe2453c, f: ['wings', 'flame'] },
+  { id: 'donut', n: 'Donutdrache', r: 'm', p: 140000, i: 4800, col: 0xff9ac8, f: ['horns', 'wings', 'tail'] },
+  { id: 'krake', n: 'Kosmokrake', r: 's', p: 800000, i: 25000, col: 0x24305a, f: ['tentacles', 'aura', 'eyesBig'] },
+  { id: 'schaf', n: 'Schattenschaf', r: 's', p: 1200000, i: 38000, col: 0x2a2d34, f: ['wool', 'aura', 'horns'] }
+];
+const WUSEL_BY = Object.fromEntries(WUSEL.map(w => [w.id, w]));
+const WSLOTS = 8;
+const fmtT = n => { n = Math.floor(n); return n < 1e4 ? n.toLocaleString('de-DE') : n < 1e6 ? (n / 1e3).toFixed(n < 1e5 ? 1 : 0).replace('.', ',') + ' Tsd.' : n < 1e9 ? (n / 1e6).toFixed(n < 1e8 ? 1 : 0).replace('.', ',') + ' Mio.' : (n / 1e9).toFixed(1).replace('.', ',') + ' Mrd.'; };
+function wuselState() {
+  if (wuselState.s) return wuselState.s;
+  const d = store.get('klotzwelt-wuselklau', null) || {};
+  const s = { cash: Math.max(0, Number(d.cash) || 60), slots: Array.from({ length: WSLOTS }, (_, k) => (Array.isArray(d.slots) && WUSEL_BY[d.slots[k]]) ? d.slots[k] : null), t: Number(d.t) || Date.now(), stolen: Number(d.stolen) || 0, best: Number(d.best) || 0 };
+  return (wuselState.s = s);
+}
+function wuselSave() { const s = wuselState(); s.t = Date.now(); store.set('klotzwelt-wuselklau', s); }
+const wuselIncome = () => wuselState().slots.reduce((a, id) => a + (id ? WUSEL_BY[id].i : 0), 0);
+// Zufälliges Wesen fürs Laufband (selten wird es spannend)
+function wuselRoll() {
+  const x = Math.random(), r = x < 0.002 ? 's' : x < 0.012 ? 'm' : x < 0.05 ? 'l' : x < 0.16 ? 'e' : x < 0.42 ? 'r' : 'c';
+  const list = WUSEL.filter(w => w.r === r); return list[Math.floor(Math.random() * list.length)];
+}
+// Figur eines Wuselwesens (Vorderseite zeigt nach +z)
+function wuselMesh(w) {
+  const g = new THREE.Group(), C = tc, F = w.f, s = WR[w.r][2];
+  const add = (geo, color, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, C(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+  const rb = (a, b, c) => roundedBox(a, b, c, Math.min(a, b, c) * 0.28, 3), bx = (a, b, c) => boxGeo(a, b, c);
+  add(rb(1.1, 0.95, 0.95), w.col, 0, 0.62, 0);
+  const big = F.includes('eyesBig') ? 1.45 : 1;
+  for (const ex of [-0.24, 0.24]) { add(bx(0.24 * big, 0.26 * big, 0.06), 0xffffff, ex, 0.78, 0.48); add(bx(0.11 * big, 0.13 * big, 0.04), 0x1d2a44, ex, 0.76, 0.52); }
+  add(bx(0.3, 0.06, 0.04), 0x1d2a44, 0, 0.5, 0.49);
+  for (const fx of [-0.3, 0.3]) add(bx(0.26, 0.22, 0.3), 0x1d2a44, fx, 0.1, 0.05);
+  const dark = new THREE.Color(w.col).multiplyScalar(0.7).getHex();
+  if (F.includes('crust')) add(rb(1.22, 1.05, 0.5), 0x9a6a33, 0, 0.62, -0.28);
+  if (F.includes('bumps')) for (const [x, y] of [[-0.3, 1.0], [0.2, 0.9], [0.45, 0.6], [-0.5, 0.45]]) add(bx(0.14, 0.14, 0.14), dark, x, y, 0.47);
+  if (F.includes('shell')) { add(rb(0.95, 0.95, 0.7), 0xc77d4a, 0, 0.95, -0.55); add(bx(0.4, 0.4, 0.06), 0x9a5a30, 0, 0.95, -0.92); }
+  if (F.includes('ears')) for (const x of [-0.34, 0.34]) add(bx(0.22, 0.3, 0.14), dark, x, 1.2, 0);
+  if (F.includes('tail')) add(bx(0.24, 0.24, 0.6), dark, 0, 0.55, -0.7, 0.5);
+  if (F.includes('spout')) add(new THREE.CylinderGeometry(0.08, 0.12, 0.5, 8), dark, 0.6, 0.75, 0.15, 0, 0, -0.8);
+  if (F.includes('hat')) { add(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 14), 0x1d2a44, 0, 1.12, 0); add(new THREE.CylinderGeometry(0.28, 0.28, 0.45, 14), 0x1d2a44, 0, 1.35, 0); }
+  if (F.includes('spikes')) for (const [x, y] of [[-0.56, 0.8], [0.56, 0.7], [-0.56, 0.4], [0.56, 0.4], [0, 1.12]]) add(bx(0.06, 0.06, 0.2), 0xfffdf6, x, y, 0.3);
+  if (F.includes('flower')) { add(bx(0.3, 0.1, 0.3), 0xff8ac0, 0, 1.15, 0); add(bx(0.12, 0.12, 0.12), 0xffd23f, 0, 1.22, 0); }
+  if (F.includes('cupcake')) { add(rb(1.0, 0.3, 0.9), 0xffb3d1, 0, 1.18, 0); add(new THREE.SphereGeometry(0.12, 10, 8), 0xe2453c, 0, 1.42, 0); }
+  if (F.includes('bolt')) { add(bx(0.08, 0.5, 0.18), 0xffd23f, 0.57, 0.65, 0, 0, 0, 0.4); add(bx(0.08, 0.5, 0.18), 0xffd23f, -0.57, 0.65, 0, 0, 0, -0.4); }
+  if (F.includes('legs8')) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; add(bx(0.07, 0.07, 0.8), 0xf2d27a, Math.sin(a) * 0.65, 0.25, Math.cos(a) * 0.65, 0.5, a); }
+  if (F.includes('stripes')) for (const y of [0.4, 0.65, 0.9]) add(bx(1.12, 0.08, 0.97), 0x1d2a44, 0, y, 0);
+  if (F.includes('wings')) for (const sx of [-1, 1]) add(bx(0.08, 0.5, 0.7), dark, sx * 0.62, 0.8, -0.1, 0, 0, sx * 0.5);
+  if (F.includes('rocket')) { add(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 10), 0xc9d1de, 0, 0.7, -0.6, Math.PI / 2); add(new THREE.ConeGeometry(0.16, 0.35, 10), 0xff8a1f, 0, 0.7, -1.05, -Math.PI / 2); }
+  if (F.includes('crown')) { add(bx(0.6, 0.18, 0.5), 0xffc83d, 0, 1.18, 0); for (const x of [-0.22, 0, 0.22]) add(bx(0.1, 0.16, 0.1), 0xffc83d, x, 1.34, 0.18); }
+  if (F.includes('belly')) add(rb(0.75, 0.7, 0.1), 0xfffdf6, 0, 0.55, 0.46);
+  if (F.includes('pizza')) { add(bx(0.5, 0.06, 0.4), 0xf5c518, 0.62, 0.55, 0.3, 0, 0.3); add(bx(0.1, 0.07, 0.1), 0xe2453c, 0.62, 0.6, 0.3); }
+  if (F.includes('flame')) for (const [x, h, c] of [[-0.2, 0.4, 0xff8a1f], [0.05, 0.55, 0xffd23f], [0.25, 0.35, 0xff5a1f]]) add(bx(0.18, h, 0.18), c, x, 1.1 + h / 2, 0);
+  if (F.includes('horns')) for (const sx of [-1, 1]) add(new THREE.ConeGeometry(0.1, 0.4, 8), 0xfffdf6, sx * 0.32, 1.25, 0.05, 0, 0, -sx * 0.3);
+  if (F.includes('tentacles')) for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; add(bx(0.12, 0.12, 0.7), w.col, Math.sin(a) * 0.5, 0.12, Math.cos(a) * 0.5, 0, a); }
+  if (F.includes('wool')) for (const [x, y, z] of [[-0.5, 0.9, 0.2], [0.5, 0.9, 0.2], [0, 1.15, 0], [-0.45, 0.5, -0.3], [0.45, 0.5, -0.3], [0, 0.95, -0.45]]) add(rb(0.45, 0.4, 0.4), 0x3a3f4a, x, y, z);
+  if (F.includes('aura')) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.16, depthWrite: false })); m.position.y = 0.7; g.add(m); }
+  g.scale.setScalar(s);
+  return g;
+}
+// Schild über dem Wesen: Seltenheit, Name, Preis (auf dem Band) oder Taler pro Sekunde (in der Base)
+function wuselLabel(w, kind) {
+  wuselLabel.c = wuselLabel.c || new Map(); const key = w.id + kind;
+  let mt = wuselLabel.c.get(key);
+  if (!mt) {
+    const c = document.createElement('canvas'); c.width = 320; c.height = kind === 'belt' ? 150 : 104; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(20,26,40,0.78)'; rrect(g, 6, 6, c.width - 12, c.height - 12, 18);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "400 30px 'Lilita One', 'Arial Black', sans-serif"; g.fillStyle = w.r === 's' ? '#cfe6ff' : WR[w.r][1]; g.fillText(WR[w.r][0].toUpperCase(), 160, 32);
+    g.font = '800 30px Nunito, system-ui, sans-serif'; g.fillStyle = '#fffdf6'; g.fillText(w.n, 160, 68);
+    if (kind === 'belt') { g.font = "400 30px 'Lilita One', 'Arial Black', sans-serif"; g.fillStyle = '#ffd23f'; g.fillText(fmtT(w.p) + ' Taler  ·  +' + fmtT(w.i) + '/s', 160, 110); }
+    mt = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }); mt.userData = { ar: c.height / c.width }; wuselLabel.c.set(key, mt);
+  }
+  const sp = new THREE.Sprite(mt), sw = kind === 'belt' ? 3 : 2.3; sp.scale.set(sw, sw * mt.userData.ar, 1); return sp;
+}
+function wuselFig(w, kind) {
+  const g = new THREE.Group(), m = wuselMesh(w); g.add(m);
+  const lb = wuselLabel(w, kind); lb.position.y = 1.55 * WR[w.r][2] + 0.75; g.add(lb);
+  g.userData = { m, lb }; return g;
+}
+// kleines Schild, das man neu beschreiben kann (Base-Namen, Sperr-Zeit)
+function wuselSign(text, bg, fg, w = 6, h = 1.2) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
+  const tex = new THREE.CanvasTexture(c), sp = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true }));
+  sp.userData.set = (t, b = bg, f = fg) => {
+    if (sp.userData.t === t + b) return; sp.userData.t = t + b;
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = b; rrect(g, 4, 4, c.width - 8, c.height - 8, 22);
+    g.strokeStyle = '#1d2a44'; g.lineWidth = 8; g.stroke();
+    g.fillStyle = f; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let fs = Math.floor(c.height * 0.6); g.font = `400 ${fs}px 'Lilita One', 'Arial Black', sans-serif`;
+    while (g.measureText(t).width > c.width * 0.88 && fs > 10) { fs -= 2; g.font = `400 ${fs}px 'Lilita One', 'Arial Black', sans-serif`; }
+    g.fillText(t, c.width / 2, c.height / 2 + fs * 0.06); tex.needsUpdate = true;
+  };
+  sp.userData.set(text); return sp;
+}
+// Schild von beiden Seiten richtig lesbar (statt gespiegelt)
+function twoSided(m) { m.material = m.material.clone(); m.material.side = THREE.FrontSide; const b = new THREE.Mesh(m.geometry, m.material); b.rotation.y = Math.PI; b.position.z = -0.02; m.add(b); return m; }
+const WB_COLORS = [0x3b7de0, 0xe2453c, 0x2fbf6b, 0x8b5cd6, 0xff8a1f];
+function wuselAction() { if (mode === 'wusel' && mg && mg.key === 'wusel') MINI.wusel.act(); }
 
 const MINI = {
   // ---------------- Lava-Flucht ----------------
@@ -6734,6 +6856,259 @@ function keyLobby(M) {
   M.lobby = { belt, beltCaps, bx, bz, bl, bw, shop: new V3(sx, 0, sz + 2.4), tele: new V3(tx, 0, tz) };
 }
 Object.assign(MINI, {
+  // ---------------- Wusel-Klau ----------------
+  wusel: {
+    name: 'Wusel-Klau', prev: [[0, 26, 44], [0, 0, 6]], color: '#ffe6f0', solo: true,
+    desc: 'Kauf witzige Wuselwesen vom Laufband, stell sie in deine Base und verdien Taler. Schleich dich in fremde Bases und klau die besten Wesen, aber pass auf: Die Besitzer jagen dich, und sie klauen auch bei dir! Mit dem Sperr-Knopf schließt du dein Laser-Tor.',
+    hint: () => isTouch ? 'Joystick laufen · Knopf unten: Kaufen, Klauen, Verkaufen' : 'WASD laufen · R: Kaufen, Klauen, Verkaufen',
+    build() {
+      clearWorld(); setAtmosphere('day');
+      const st = wuselState();
+      plat(0, 0, 0, 100, 70, 0x9fd67a);
+      fence(0, 0, 100, 70);
+      // Laufband in der Mitte
+      const bc = document.createElement('canvas'); bc.width = 64; bc.height = 64; const bg = bc.getContext('2d');
+      bg.fillStyle = '#3a4152'; bg.fillRect(0, 0, 64, 64); bg.fillStyle = '#4b5468'; bg.fillRect(0, 0, 28, 64); bg.fillStyle = '#ffd23f'; bg.fillRect(0, 0, 64, 4); bg.fillRect(0, 60, 64, 4);
+      const btex = new THREE.CanvasTexture(bc); btex.wrapS = btex.wrapT = THREE.RepeatWrapping; btex.repeat.set(30, 1);
+      const belt = new THREE.Mesh(new THREE.PlaneGeometry(90, 4.4), new THREE.MeshBasicMaterial({ map: btex })); belt.rotation.x = -Math.PI / 2; belt.position.y = 0.03; world.add(belt);
+      for (const z of [-2.45, 2.45]) { const r = new THREE.Mesh(boxGeo(90, 0.35, 0.3), tc(0xc9d1de)); r.position.set(0, 0.17, z); world.add(r); }
+      const s1 = signMesh('WUSEL-LAUFBAND', 8, 1.4, '#1d2a44', '#ffd23f'); s1.position.set(-38, 3.2, 0); s1.rotation.y = Math.PI / 2; world.add(twoSided(s1));
+      for (const x of [-44.5, 44.5]) { addBox(x, 1.6, 0, 1, 3.2, 5.4, 0x8b5cd6); }
+      // Bases: deine in der Mitte unten, vier Bots drumherum
+      const M = { st, bases: [], belt: [], walkers: [], bots: [], btex, spawnT: 0, saveT: 0, act: null, actKey: '', carry: null, botT: 40 + Math.random() * 20, info: 0, t: 0 };
+      mg = M;
+      const spots = [[0, 21, 1], [-32, 21, 1], [32, 21, 1], [-32, -21, -1], [32, -21, -1]];
+      const names = npcNames(4);
+      spots.forEach(([cx, cz, sgn], k) => M.bases.push(MINI.wusel.makeBase(cx, cz, sgn, k === 0 ? 'P' : names[k - 1], WB_COLORS[k])));
+      const mk = signMesh('WUSEL-MARKT', 9, 1.6, '#e2453c', '#fffdf6'); mk.position.set(0, 4.2, -18); world.add(twoSided(mk));
+      for (const x of [-4, 4]) addBox(x, 1.7, -18, 0.6, 3.4, 0.6, 0x1d2a44);
+      // deine Wesen aus dem Spielstand
+      st.slots.forEach((id, k) => { if (id) MINI.wusel.place(M.bases[0], k, WUSEL_BY[id]); });
+      // Bots haben schon ein paar Wesen
+      M.bases.slice(1).forEach((b, k) => {
+        const n = Object.assign(npcMake(b.owner, b.cx, 0, b.cz), { base: b, state: 'home', path: [], wait: 0, cash: 200 + Math.random() * 400, carry: null, stun: 0, lockT: 30 + Math.random() * 60 });
+        M.bots.push(n); b.bot = n;
+        const cnt = 4 + Math.floor(Math.random() * 3);
+        for (let s = 0; s < cnt; s++) {
+          const x = Math.random(), r = x < 0.05 ? 'l' : x < 0.2 ? 'e' : x < 0.5 ? 'r' : 'c', list = WUSEL.filter(w => w.r === r);
+          MINI.wusel.place(b, s, list[Math.floor(Math.random() * list.length)]);
+        }
+      });
+      for (let k = 0; k < 12; k++) MINI.wusel.spawn(-44 + k * 7.3);
+      // Einnahmen, während du weg warst (halb so viel, höchstens 1 Stunde)
+      const away = Math.min(3600, (Date.now() - st.t) / 1000), inc = wuselIncome();
+      if (away > 30 && inc > 0) { const gain = Math.floor(inc * away * 0.5); st.cash += gain; wuselSave(); setTimeout(() => showBand('Während du weg warst, haben deine Wesen ' + fmtT(gain) + ' Taler verdient!', 'Wusel-Klau', ''), 1500); }
+      setSpawn(0, 0, 19);
+      return M;
+    },
+    makeBase(cx, cz, sgn, owner, color) {
+      const W = 18, D = 12, front = cz - sgn * D / 2, back = cz + sgn * D / 2;
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), tc(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55).getHex())); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.02, cz); fl.receiveShadow = true; world.add(fl);
+      addBox(cx, 1.3, back, W + 0.5, 2.6, 0.5, color);
+      for (const sx of [-1, 1]) addBox(cx + sx * W / 2, 1.3, cz, 0.5, 2.6, D, color);
+      for (const sx of [-1, 1]) addBox(cx + sx * (3 + (W / 2 - 3) / 2), 1.3, front, W / 2 - 3, 2.6, 0.5, color);
+      for (const sx of [-1, 1]) addBox(cx + sx * 3.2, 2.7, front, 0.45, 5.4, 0.6, 0x1d2a44);
+      const gate = addBox(cx, 1.5, front, 6, 3, 0.35, 0xff3344);
+      gate.mesh.material = new THREE.MeshBasicMaterial({ color: 0xff3344, transparent: true, opacity: 0.42, depthWrite: false });
+      for (const y of [0.5, 1.2, 1.9, 2.6]) { const l = new THREE.Mesh(boxGeo(6, 0.07, 0.08), new THREE.MeshBasicMaterial({ color: 0xff8a8a })); l.position.y = y - 1.5; gate.mesh.add(l); }
+      hideSolid(gate);
+      const name = owner === 'P' ? (profile.name || 'Deine') + 's Base' : owner + 's Base';
+      const sg = wuselSign(name, '#fffdf6', '#1d2a44', 7, 1.3); sg.position.set(cx, 4.7, front); sg.rotation.y = sgn > 0 ? Math.PI : 0; world.add(twoSided(sg));
+      const gs = wuselSign('', '#e2453c', '#fffdf6', 4.6, 0.9); gs.position.set(cx, 3.55, front); gs.rotation.y = sgn > 0 ? Math.PI : 0; gs.visible = false; world.add(twoSided(gs));
+      const b = { cx, cz, sgn, W, D, front, owner, color, gate, gs, lockT: 0, cool: 0, slots: [] };
+      for (let k = 0; k < WSLOTS; k++) {
+        const x = cx + [-6.3, -2.1, 2.1, 6.3][k % 4], z = cz + sgn * (k < 4 ? 0.2 : 3.4);
+        const ped = new THREE.Mesh(cylGeo(1, 0.25), tc(color)); ped.position.set(x, 0.12, z); world.add(ped);
+        b.slots.push({ x, z, w: null, g: null });
+      }
+      // Sperr-Knopf innen neben dem Tor
+      b.pad = { x: cx + 6.6, z: front + sgn * 1.7 };
+      const pad = new THREE.Mesh(cylGeo(1.05, 0.12), new THREE.MeshBasicMaterial({ color: 0x2fbf6b })); pad.position.set(b.pad.x, 0.07, b.pad.z); world.add(pad); b.padMesh = pad;
+      const ps = signMesh('SPERREN', 3, 0.8, '#1d2a44', '#fffdf6'); ps.position.set(b.pad.x, 1.4, b.pad.z + sgn * 0.9); ps.rotation.y = sgn > 0 ? Math.PI : 0; world.add(twoSided(ps));
+      return b;
+    },
+    inBase(b, x, z, m = 0.4) { return Math.abs(x - b.cx) < b.W / 2 - m && Math.abs(z - b.cz) < b.D / 2 - m; },
+    place(b, k, w) {
+      const s = b.slots[k]; if (s.g) world.remove(s.g);
+      s.w = w; s.g = null; if (!w) return;
+      const g = wuselFig(w, 'base'); g.position.set(s.x, 0.25, s.z); g.userData.m.rotation.y = b.sgn > 0 ? Math.PI : 0; world.add(g); s.g = g;
+    },
+    freeSlot(b) { return b.slots.findIndex(s => !s.w); },
+    savePlayer() { const M = mg; M.st.slots = M.bases[0].slots.map(s => s.w ? s.w.id : null); wuselSave(); },
+    spawn(x = -44) {
+      const w = wuselRoll(), g = wuselFig(w, 'belt'); g.position.set(x, 0.05, 0); g.userData.m.rotation.y = Math.PI / 2; world.add(g);
+      mg.belt.push({ w, g, x, claimed: false });
+      if (x === -44 && (w.r === 'm' || w.r === 's' || w.r === 'l')) { showBand('Ein ' + WR[w.r][0].toUpperCase() + 'ES Wesen ist auf dem Laufband: ' + w.n + '!', 'Wusel-Laufband', ''); beep('check'); }
+    },
+    // Wesen läuft vom Band (oder von einem Dieb) in eine Base
+    walkTo(w, from, b, k) {
+      const g = wuselFig(w, 'base'); g.position.copy(from); world.add(g);
+      b.slots[k].w = w; b.slots[k].pending = true; // Platz ist reserviert
+      const path = [new V3(b.cx + (from.x - b.cx) * 0.2, 0, b.front - b.sgn * 2), new V3(b.cx, 0, b.front + b.sgn * 1.5), new V3(b.slots[k].x, 0, b.slots[k].z)];
+      mg.walkers.push({ w, g, b, k, path, pos: from.clone() });
+    },
+    exitPath(b, to) { return [new V3(b.cx, 0, b.front + b.sgn * 1.5), new V3(b.cx, 0, b.front - b.sgn * 2.5), to]; },
+    enterPath(b, to) { return [new V3(b.cx, 0, b.front - b.sgn * 2.5), new V3(b.cx, 0, b.front + b.sgn * 1.5), to]; },
+    lock(b, t = 45) { b.lockT = t; showSolid(b.gate); b.gate.mesh.visible = true; beep('equip'); },
+    act() {
+      const M = mg, a = M.act, st = M.st, me = M.bases[0]; if (!a) return;
+      if (a.kind === 'buy') {
+        const it = a.it; if (it.claimed) return;
+        if (st.cash < it.w.p) { toast('Zu wenig Taler'); beep('remove'); return; }
+        const k = MINI.wusel.freeSlot(me); if (k < 0) { toast('Deine Base ist voll'); return; }
+        st.cash -= it.w.p; it.claimed = true; world.remove(it.g); M.belt.splice(M.belt.indexOf(it), 1);
+        MINI.wusel.walkTo(it.w, it.g.position.clone(), me, k); beep('buy'); earn(1);
+        floatPts('-' + fmtT(it.w.p) + ' Taler', it.g.position.clone().add(new V3(0, 2, 0)), 'win'); wuselSave();
+      } else if (a.kind === 'sell') {
+        const s = me.slots[a.k], v = Math.floor(s.w.p / 2); st.cash += v; floatPts('+' + fmtT(v) + ' Taler', new V3(s.x, 2, s.z), 'win');
+        MINI.wusel.place(me, a.k, null); MINI.wusel.savePlayer(); beep('buy');
+      } else if (a.kind === 'steal') {
+        if (MINI.wusel.freeSlot(me) < 0) { toast('Deine Base ist voll: verkauf erst ein Wesen'); return; }
+        const b = a.b, s = b.slots[a.k], w = s.w; MINI.wusel.place(b, a.k, null);
+        const g = wuselMesh(w); g.scale.multiplyScalar(0.7); world.add(g);
+        M.carry = { w, from: b, k: a.k, g }; beep('equip');
+        showBand('Du hast ' + w.n + ' geschnappt! Schnell zurück in deine Base!', 'Wusel-Klau', '');
+        if (b.bot) { b.bot.state = 'chase'; b.bot.path = []; b.bot.stun = 1.2; }
+      }
+    },
+    update(dt) {
+      const M = mg, live = mode === 'wusel', st = M.st, me = M.bases[0], W = MINI.wusel;
+      M.t += dt;
+      if (live) { st.cash += wuselIncome() * dt; st.best = Math.max(st.best, st.cash); M.saveT += dt; if (M.saveT > 4) { M.saveT = 0; wuselSave(); } }
+      M.btex.offset.x -= dt * 2.6 / 3;
+      // Laufband
+      M.spawnT -= dt; if (M.spawnT <= 0) { M.spawnT = 2.6; W.spawn(); }
+      for (let i = M.belt.length - 1; i >= 0; i--) {
+        const it = M.belt[i]; it.x += 2.6 * dt; it.g.position.x = it.x; it.g.userData.m.position.y = Math.abs(Math.sin(M.t * 6 + i)) * 0.12;
+        if (it.x > 44) { world.remove(it.g); M.belt.splice(i, 1); }
+      }
+      // Wesen, die in eine Base laufen
+      for (let i = M.walkers.length - 1; i >= 0; i--) {
+        const o = M.walkers[i], tg = o.path[0], dx = tg.x - o.pos.x, dz = tg.z - o.pos.z, d = Math.hypot(dx, dz), sp = 6 * dt;
+        if (d <= sp) { o.pos.set(tg.x, 0, tg.z); o.path.shift(); } else { o.pos.x += dx / d * sp; o.pos.z += dz / d * sp; o.g.userData.m.rotation.y = Math.atan2(dx, dz); }
+        o.g.position.set(o.pos.x, 0.05 + Math.abs(Math.sin(M.t * 9)) * 0.2, o.pos.z);
+        if (!o.path.length) { world.remove(o.g); o.b.slots[o.k].pending = false; W.place(o.b, o.k, o.w); if (o.b === me) W.savePlayer(); M.walkers.splice(i, 1); }
+      }
+      // Tore und Sperr-Knöpfe
+      for (const b of M.bases) {
+        if (b.lockT > 0) { b.lockT -= dt; b.gs.visible = true; b.gs.userData.set('GESPERRT ' + Math.ceil(b.lockT) + 's'); if (b.lockT <= 0) { hideSolid(b.gate); b.cool = 15; b.gs.visible = false; } }
+        else if (b.cool > 0) b.cool -= dt;
+        b.padMesh.material.color.setHex(b.lockT > 0 ? 0xe2453c : b.cool > 0 ? 0x9aa3b2 : 0x2fbf6b);
+        for (const s of b.slots) if (s.g) s.g.userData.m.position.y = Math.abs(Math.sin(M.t * 2 + s.x)) * 0.08;
+      }
+      if (live && me.lockT <= 0 && me.cool <= 0 && Math.hypot(P.pos.x - me.pad.x, P.pos.z - me.pad.z) < 1.2) { W.lock(me); showBand('Deine Base ist 45 Sekunden gesperrt.', 'Laser-Tor', ''); }
+      // Spieler trägt ein geklautes Wesen
+      runMul = 1;
+      if (M.carry) {
+        runMul = 0.74;
+        M.carry.g.position.set(P.pos.x, P.pos.y + 2.35, P.pos.z); M.carry.g.rotation.y = P.facing;
+        if (live && W.inBase(me, P.pos.x, P.pos.z)) {
+          const k = W.freeSlot(me);
+          if (k >= 0) {
+            world.remove(M.carry.g); W.place(me, k, M.carry.w); W.savePlayer(); st.stolen++; earn(5);
+            showBand('Geklaut! ' + M.carry.w.n + ' gehört jetzt dir (+' + fmtT(M.carry.w.i) + ' Taler pro Sekunde).', 'Wusel-Klau', ''); confetti(P.pos.clone().add(new V3(0, 2, 0))); beep('win');
+            const bt = M.carry.from.bot; if (bt && bt.state === 'chase') { bt.state = 'home'; bt.path = W.enterPath(bt.base, new V3(bt.base.cx, 0, bt.base.cz)); }
+            M.carry = null;
+          }
+        }
+      }
+      // Bots
+      M.botT -= dt;
+      if (live && M.botT <= 0) {
+        M.botT = 45 + Math.random() * 40;
+        const mine = me.slots.map((s, k) => [s, k]).filter(([s]) => s.w && !s.pending);
+        const cand = M.bots.filter(n => n.state === 'home' && W.freeSlot(n.base) >= 0), thief = cand[Math.floor(Math.random() * cand.length)];
+        if (thief && mine.length && me.lockT <= 0) {
+          const [s, k] = mine.sort((a, b2) => b2[0].w.p - a[0].w.p)[Math.floor(Math.random() * Math.min(2, mine.length))];
+          thief.state = 'steal'; thief.tk = k; thief.path = W.exitPath(thief.base, new V3(me.cx, 0, me.front - me.sgn * 2.5)).concat(W.enterPath(me, new V3(s.x, 0, s.z)).slice(1));
+          showBand(thief.name + ' will bei dir klauen! Sperr dein Tor oder fang ' + thief.name + '!', 'Achtung', ''); beep('bonk');
+        }
+      }
+      for (const n of M.bots) {
+        const b = n.base; let moving = false;
+        n.cash += W.baseIncome(b) * dt * 0.2;
+        n.stun = Math.max(0, n.stun - dt);
+        n.lockT -= dt; if (n.lockT <= 0) { n.lockT = 60 + Math.random() * 70; if (b.lockT <= 0 && b.cool <= 0) W.lock(b, 25); }
+        if (n.stun > 0) { npcAnim(n, false, dt); continue; }
+        const sp = n.state === 'chase' ? 7.2 : n.state === 'flee' ? 6.2 : 5.5;
+        if (n.state === 'chase') {
+          if (!M.carry || M.carry.from !== b) { n.state = 'home'; n.path = W.enterPath(b, new V3(b.cx, 0, b.cz)); }
+          else {
+            moving = npcStep(n, P.pos.x, P.pos.z, sp, dt);
+            if (Math.hypot(P.pos.x - n.pos.x, P.pos.z - n.pos.z) < 1.3 && !isGod()) {
+              world.remove(M.carry.g); const k = b.slots[M.carry.k].w ? W.freeSlot(b) : M.carry.k; if (k >= 0) W.place(b, k, M.carry.w);
+              showBand(n.name + ' hat sich ' + M.carry.w.n + ' zurückgeholt!', 'Erwischt', ''); hurtFlash(); beep('bonk');
+              M.carry = null; n.state = 'home'; n.path = W.enterPath(b, new V3(b.cx, 0, b.cz));
+            }
+          }
+        } else if (n.path.length) {
+          const tg = n.path[0];
+          // Diebe geben auf, wenn dein Tor zu ist
+          if (n.state === 'steal' && me.lockT > 0 && !W.inBase(me, n.pos.x, n.pos.z, -0.5)) { n.state = 'home'; n.path = W.enterPath(b, new V3(b.cx, 0, b.cz)); feed(n.name + ' kommt nicht durch dein Laser-Tor.'); }
+          else { moving = npcStep(n, tg.x, tg.z, sp, dt); if (!moving) n.path.shift(); }
+          if (!n.path.length) {
+            if (n.state === 'steal') {
+              const s = me.slots[n.tk];
+              if (s.w && !s.pending) {
+                n.carry = { w: s.w, k: n.tk }; W.place(me, n.tk, null); W.savePlayer();
+                n.carryG = wuselMesh(n.carry.w); n.carryG.scale.multiplyScalar(0.7); world.add(n.carryG);
+                n.state = 'flee'; const k = W.freeSlot(b); n.tk2 = k;
+                n.path = W.exitPath(me, new V3(b.cx, 0, b.front - b.sgn * 2.5)).concat(W.enterPath(b, new V3(b.slots[k].x, 0, b.slots[k].z)).slice(1));
+                showBand(n.name + ' rennt mit deinem ' + n.carry.w.n + ' weg! Fang ' + n.name + '!', 'Diebstahl', ''); beep('bonk');
+              } else { n.state = 'home'; n.path = W.exitPath(me, new V3(b.cx, 0, b.front - b.sgn * 2.5)).concat(W.enterPath(b, new V3(b.cx, 0, b.cz)).slice(1)); }
+            } else if (n.state === 'flee') {
+              world.remove(n.carryG); const k = b.slots[n.tk2] && !b.slots[n.tk2].w ? n.tk2 : W.freeSlot(b); if (k >= 0) W.place(b, k, n.carry.w);
+              feed(n.name + ' hat ' + n.carry.w.n + ' in seine Base gebracht. Hol es dir zurück!'); n.carry = null; n.state = 'home';
+            } else if (n.state === 'buy') { n.state = 'wait'; n.wait = 10; }
+            else if (n.state === 'home') n.wait = 2 + Math.random() * 4;
+          }
+        } else if (n.state === 'wait') {
+          // am Laufband auf ein bezahlbares Wesen warten
+          n.wait -= dt; n.facing = -Math.PI / 2;
+          const it = M.belt.find(o => !o.claimed && o.w.p <= n.cash && Math.abs(o.x - n.pos.x) < 1.6);
+          const k = W.freeSlot(b);
+          if (it && k >= 0) { it.claimed = true; world.remove(it.g); M.belt.splice(M.belt.indexOf(it), 1); n.cash -= it.w.p; W.walkTo(it.w, it.g.position.clone(), b, k); n.wait = 0; }
+          if (n.wait <= 0) { n.state = 'home'; n.path = [new V3(b.cx, 0, b.front - b.sgn * 2.5)].concat(W.enterPath(b, new V3(b.cx, 0, b.cz)).slice(1)); }
+        } else {
+          n.wait -= dt;
+          if (n.wait <= 0) {
+            if (W.freeSlot(b) >= 0 && Math.random() < 0.5) { n.state = 'buy'; n.path = W.exitPath(b, new V3(b.cx + (Math.random() - 0.5) * 8, 0, -b.sgn * 3.4)); }
+            else { n.wait = 3 + Math.random() * 4; n.path = [new V3(b.cx + (Math.random() - 0.5) * 12, 0, b.cz + (Math.random() - 0.5) * 6)]; }
+          }
+        }
+        if (n.carryG) n.carryG.position.set(n.pos.x, 2.35, n.pos.z);
+        // Dieb fangen: einfach berühren
+        if (live && n.state === 'flee' && Math.hypot(P.pos.x - n.pos.x, P.pos.z - n.pos.z) < 1.5) {
+          world.remove(n.carryG); n.carryG = null; const k = W.freeSlot(me); if (k >= 0) W.place(me, k, n.carry.w); W.savePlayer();
+          showBand('Gefangen! Du hast ' + n.carry.w.n + ' zurück.', 'Wusel-Klau', ''); beep('win');
+          n.carry = null; n.stun = 2; n.state = 'home'; n.path = W.enterPath(b, new V3(b.cx, 0, b.cz));
+        }
+        npcAnim(n, moving, dt);
+      }
+      // Was kann der Spieler gerade tun?
+      let a = null;
+      if (live && !M.carry) {
+        let bd = 2.4;
+        for (const it of M.belt) { const d = Math.hypot(it.x - P.pos.x, Math.max(0, Math.abs(P.pos.z) - 2.3)); if (!it.claimed && d < bd) { bd = d; a = { kind: 'buy', it, label: 'Kaufen: ' + fmtT(it.w.p) + ' Taler', ok: st.cash >= it.w.p }; } }
+        if (!a) for (const b of M.bases) {
+          if (!W.inBase(b, P.pos.x, P.pos.z, -0.2)) continue;
+          let best = 1.9, bk = -1; b.slots.forEach((s, k) => { const d = Math.hypot(s.x - P.pos.x, s.z - P.pos.z); if (s.w && !s.pending && d < best) { best = d; bk = k; } });
+          if (bk < 0) break;
+          const w = b.slots[bk].w;
+          a = b === me ? { kind: 'sell', k: bk, label: 'Verkaufen: +' + fmtT(Math.floor(w.p / 2)) + ' Taler', ok: true } : { kind: 'steal', b, k: bk, label: 'Klauen: ' + w.n, ok: true };
+          break;
+        }
+      }
+      M.act = a;
+      const key = a ? a.label + a.ok : '';
+      if (key !== M.actKey) { M.actKey = key; const btn = $('klauBtn'); btn.hidden = !a; if (a) { btn.textContent = a.label + (isTouch ? '' : '  (R)'); btn.classList.toggle('danger', a.kind === 'steal'); btn.disabled = !a.ok; } }
+    },
+    baseIncome(b) { return b.slots.reduce((s, x) => s + (x.w ? x.w.i : 0), 0); },
+    stats() {
+      const M = mg, me = M.bases[0], n = me.slots.filter(s => s.w).length;
+      return pill('Taler', fmtT(M.st.cash)) + pill('Pro Sek.', '+' + fmtT(wuselIncome())) + pill('Base', n + '/' + WSLOTS) + (me.lockT > 0 ? pill('Gesperrt', Math.ceil(me.lockT) + 's') : '') + (M.carry ? pill('Du trägst', M.carry.w.n) : '');
+    }
+  },
   keys: {
     name: 'Tasten-Rausch', prev: [[0, 12, 42], [0, 0, 10]], color: '#dfe9ff', solo: true,
     desc: 'Parcours über riesige Tastaturen! Jede Taste klickt und gibt dir Speed: je mehr Speed, desto schneller rennst du. Weich Schiebe-Wänden und Stampf-Tasten aus, kletter über Tastatur-Türme, nimm grüne Sprung- und Turbo-Tasten. An jedem Checkpoint gibt es Siege: damit kaufst du Speed-Boosts, Farben, Klänge und neue Welten. Speed-Tore gehen erst mit genug Speed auf.',
@@ -6995,6 +7370,8 @@ MINI.keys.setWorld = () => { renderKeyShop(); if (!mg || mg.key !== 'keys') retu
 MINI.keys.recolor = () => { const M = mg; if (!M) return; MINI.keys.newCourse(M.cp); if (P.pos.z < LOBBY.z0) { const z = M.cp ? M.stageZ[M.cp] - KU / 2 : LOBBY.z0 - KU / 2; P.pos.set(0, 0.5, z); P.vel.set(0, 0, 0); } };
 addEventListener('keydown', e => { if (e.code === 'KeyK' && mode === 'keys' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { if ($('kshop').hidden) openKeyShop(); else closeKeyShop(); } if (e.code === 'Escape' && !$('kshop').hidden) closeKeyShop(); });
 $('keySndBtn').onclick = () => openKeyShop();
+$('klauBtn').onclick = e => { e.preventDefault(); wuselAction(); };
+$('klauBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('keyTimeBtn').onclick = () => { const st = keyState(); st.timer = !st.timer; keySave(); $('keyTimeBtn').classList.toggle('primary', st.timer); toast(st.timer ? 'Stoppuhr an: deine Zeit läuft ab dem START-Tor' : 'Stoppuhr aus'); };
 // Fußball-Muster: 12 schwarze Fünfecke (wie ein echter Ball) auf weißem Grund, mit feinen Nähten
 function ballTex() {
@@ -7890,7 +8267,7 @@ function showBest() { const b = store.get('klotzwelt-bestzeit', null); $('best')
 function showMenu() {
   { const bn = document.getElementById('mgBanner'); if (bn) bn.style.opacity = 0; }
   if (['skate', 'fight', 'blaster', 'tag'].includes(lastGame) || isRace(lastGame)) { avatar.rotation.z = 0; rebuildAvatar(); }
-  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; runInPlace = false; if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); } keyAudioSession(false); $('keySndBtn').hidden = true; $('keyTimeBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
+  paused = false; hidePause(); setShiftLock(false); $('goalCard').hidden = true; runInPlace = false; if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); } keyAudioSession(false); $('klauBtn').hidden = true; if (lastGame === 'wusel' && wuselState.s) wuselSave(); $('keySndBtn').hidden = true; $('keyTimeBtn').hidden = true; closeKeyShop(); $('adminBar').style.top = ''; $('stats').style.top = ''; $('wshopBtn').hidden = true; $('wshopPanel').hidden = true;
   mode = 'menu';
   document.body.className = 'menu';
   $('home').hidden = false; $('hud').hidden = true; $('win').hidden = true;
@@ -7948,7 +8325,7 @@ function enterPlayNow(m) {
   if (isBanned(m, profile.name) || !ageOk(m)) { renderGames(); return; }
   if ($('gameInfo')) { $('gameInfo').hidden = true; $('infoShade').hidden = true; }
   showGoal(m);
-  $('keySndBtn').hidden = m !== 'keys'; $('keyTimeBtn').hidden = m !== 'keys'; if (m === 'keys') $('keyTimeBtn').classList.toggle('primary', keyState().timer); closeKeyShop();
+  $('klauBtn').hidden = true; $('keySndBtn').hidden = m !== 'keys'; $('keyTimeBtn').hidden = m !== 'keys'; if (m === 'keys') $('keyTimeBtn').classList.toggle('primary', keyState().timer); closeKeyShop();
   { const g = isRace(m) ? 'race' : m; if (GAMES[g]) store.set('klotzwelt-zuletzt', [g, ...hubRecent().filter(x => x !== g)].slice(0, 8)); }
   mode = m; lastGame = m;
   document.body.className = m;
@@ -8067,8 +8444,8 @@ for (const k of Object.keys(MINI)) $('play_' + k).onclick = () => enterPlay(k);
 // ---------- Spiele-Übersicht (Hub) ----------
 const HUB_ORIG = { obby: 'Obby', build: 'Build', race: 'Race', skate: 'Skate', fight: 'Fight', blaster: 'Blaster', horror: 'Horror' };
 const HUB_ROWS = [
-  ['Beliebt', 'die meistgespielten', ['keys', 'obby', 'skate', 'race', 'tag', 'lava', 'soccer', 'blaster', 'zombie', 'horror']],
-  ['Mit Freunden', 'zusammen am lustigsten', ['chairs', 'potato', 'zombie', 'snow', 'sumo', 'tag', 'balloon', 'pirate', 'rush', 'soccer']],
+  ['Beliebt', 'die meistgespielten', ['wusel', 'keys', 'obby', 'skate', 'race', 'tag', 'lava', 'soccer', 'blaster', 'zombie', 'horror']],
+  ['Mit Freunden', 'zusammen am lustigsten', ['wusel', 'chairs', 'potato', 'zombie', 'snow', 'sumo', 'tag', 'balloon', 'pirate', 'rush', 'soccer']],
   ['Springen und Klettern', 'hoch hinaus', ['keys', 'obby', 'tower', 'lava', 'trampo', 'moon', 'fall', 'sprint', 'dino']],
   ['Action', 'schnell und wild', ['blaster', 'fight', 'dino', 'pirate', 'targets', 'duel', 'snow', 'sumo']],
   ['Knobeln und Geschick', 'mit Köpfchen', ['maze', 'stack', 'treasure', 'colors', 'ochs', 'pumpkin', 'rush']],
