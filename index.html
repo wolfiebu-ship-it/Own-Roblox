@@ -149,7 +149,7 @@ input { -webkit-user-select: text; user-select: text; }
 .keyList .kr { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .keyList .kr button { min-width: 92px; padding: 6px 10px; font-size: 13px; }
 .keyList .kr button.wait { background: var(--accent); color: #fff; }
-#hint.gone { opacity: 0; }
+#hint.gone { opacity: 0; } #hint { display: none !important; }
 #hint { transition: opacity .6s; position: absolute; left: 50%; transform: translateX(-50%); top: max(64px, calc(env(safe-area-inset-top, 0px) + 58px)); font-weight: 600; background: rgba(29,42,68,.78); color: var(--paper); border-radius: 10px; padding: 6px 12px; font-size: 13px; text-align: center; max-width: calc(100% - 32px); box-sizing: border-box; pointer-events: none !important; }
 #toolbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 46px)); padding: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 32px); box-sizing: border-box; }
 #toolbar .sw { width: 30px; height: 30px; }
@@ -169,8 +169,8 @@ html[data-device="phone"] #cdown .cdV { font-size: 18px; -webkit-text-stroke-wid
 #poll { position: fixed; z-index: 8; left: 50%; top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); transform: translateX(-50%); width: min(540px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 7px; animation: pollIn .45s cubic-bezier(.2, 1.4, .4, 1); }
 #poll[hidden] { display: none; }
 @keyframes pollIn { from { opacity: 0; transform: translate(-50%, -22px) scale(.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
-#poll .pQ { background: rgba(20, 26, 40, .74); color: var(--paper); font-family: var(--display); font-size: 21px; letter-spacing: .3px; padding: 5px 16px 6px; border-radius: 10px; text-align: center; max-width: 100%; overflow-wrap: anywhere; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
-#poll .pT { font-size: 16px; background: var(--paper); color: var(--ink); border-radius: 999px; padding: 1px 9px; font-variant-numeric: tabular-nums; }
+#poll .pQ { color: var(--paper); font-family: var(--display); font-size: 25px; letter-spacing: .4px; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--ink); padding: 0 4px; text-align: center; max-width: 100%; overflow-wrap: anywhere; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#poll .pT { font-size: 16px; background: var(--paper); color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); border-radius: 999px; padding: 0 9px; font-variant-numeric: tabular-nums; }
 #poll .pT.hurry { background: #e2453c; color: var(--paper); animation: cdPulse .8s ease-in-out infinite; }
 #poll .pT.win { background: #ffd23f; }
 #poll .pBarRow { display: flex; align-items: center; gap: 8px; width: 100%; }
@@ -191,8 +191,8 @@ html[data-device="phone"] #cdown .cdV { font-size: 18px; -webkit-text-stroke-wid
 #poll .pOpt:disabled { cursor: default; opacity: .55; }
 #poll .pOpt.win { opacity: 1; animation: cdPulse 1s ease-in-out infinite; }
 html[data-device="phone"] #poll { gap: 5px; width: min(440px, calc(100vw - 32px)); }
-html[data-device="phone"] #poll .pQ { font-size: 15px; padding: 3px 10px; }
-html[data-device="phone"] #poll .pT { font-size: 12px; }
+html[data-device="phone"] #poll .pQ { font-size: 17px; -webkit-text-stroke-width: 3px; text-shadow: 2px 2px 0 var(--ink); padding: 0 2px; }
+html[data-device="phone"] #poll .pT { font-size: 12px; border-width: 2px; }
 html[data-device="phone"] #poll .pN { font-size: 14px; min-width: 28px; -webkit-text-stroke-width: 2px; }
 html[data-device="phone"] #poll .pBar { height: 15px; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
 html[data-device="phone"] #poll .pBar i { font-size: 10px; -webkit-text-stroke-width: 1.5px; }
@@ -807,7 +807,7 @@ i.kp { display: inline-block; width: 13px; height: 13px; border-radius: 3px; bac
     <button class="btn primary" id="menuBtn">Pause</button>
   </div>
   <div id="toolbar" class="panel" hidden></div>
-  <div id="hint"></div>
+  <div id="hint" class="gone"></div>
   <div id="stick" hidden><div id="knob"></div></div>
   <button class="btn primary" id="jumpBtn" hidden>Sprung</button>
   <div id="trickBtns" hidden>
@@ -2694,7 +2694,7 @@ function actionUp(vc) {
   keys[vc] = false;
 }
 // Version: wenn auf dem Server eine neuere liegt, kommt ein Hinweis zum Neuladen
-const BUILD = '2026-12-22.1';
+const BUILD = '2026-12-22.2';
 async function checkUpdate() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
@@ -7792,7 +7792,7 @@ const hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b
 function shown(e) { return e && !e.hidden && e.offsetWidth > 0; }
 function fitTopBar() {
   const tr = $('topright'), st = $('stats'), ab = $('adminBar'), h = $('hint'), gc = $('goalCard');
-  if (!tr || !st || mode === 'menu') { if (st) { st.style.top = ''; } return; }
+  if (!tr || !st || mode === 'menu') { if (st) { st.style.top = ''; } if ($('feed')) $('feed').style.top = ''; return; }
   const pad = Math.max(14, parseFloat(getComputedStyle(tr).top) || 14), trR = rectOf(tr);
   // echter freier Platz links neben den Knöpfen (am iPhone quer gibt es links und rechts einen Rand für die Kamera-Aussparung)
   const free = Math.floor(trR.left - rectOf(st).left - 12);
@@ -7814,6 +7814,7 @@ function fitTopBar() {
   if (shown(gc)) { gc.style.top = Math.round(y) + 'px'; y = rectOf(gc).bottom + 10; }
   if (h) { h.style.top = Math.round(y) + 'px'; if (!h.classList.contains('gone') && h.textContent.trim() && shown(h)) y = rectOf(h).bottom + 10; }
   layoutOverlays.top = y;
+  const fd = $('feed'); if (fd) fd.style.top = Math.round(Math.max(innerHeight * 0.34, y)) + 'px';
 }
 // große Meldungen ("Los!", "Checkpoint!") und Runden-Banner: unter allem anderen, und untereinander
 function layoutOverlays() {
@@ -8148,7 +8149,8 @@ $('playHorror').onclick = () => enterPlay('horror');
 // Pause statt direkt zurück in die Lobby
 let paused = false;
 // Steuerungs-Hinweis: oben in der Mitte, verschwindet nach ein paar Sekunden (in der Pause wieder sichtbar)
-function showHint(ms) { if (ms && !$('goalCard').hidden) return; const h = $('hint'); h.classList.remove('gone'); clearTimeout(showHint.t); if (ms) showHint.t = setTimeout(() => h.classList.add('gone'), ms); }
+// Steuerungs-Hinweise beim Spielstart gibt es nicht mehr (der Gründer fand sie unnötig)
+function showHint() { clearTimeout(showHint.t); $('hint').classList.add('gone'); }
 // Pause-Menü: fällt von oben herein, Verlassen nur nach Nachfrage
 function pauseView(confirm) { $('pMain').hidden = !!confirm; $('pConfirm').hidden = !confirm; (confirm ? $('pNo') : $('pResume')).focus({ preventScroll: true }); }
 function hidePause() { clearTimeout(hidePause.t); $('pausePanel').hidden = true; $('pauseShade').hidden = true; $('pausePanel').classList.remove('out'); $('pauseShade').classList.remove('out'); }

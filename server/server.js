@@ -508,7 +508,7 @@ function handle(c, m) {
       poll = { id: now(), q, opts, counts: opts.map(() => 0), votes: new Map(), end: now() + sec * 1000, by: users[c.user].name };
       pollEndT = setTimeout(pollFinish, sec * 1000);
       pollBroadcast();
-      return notice(c, 'Die Abstimmung läuft jetzt bei allen.');
+      return;
     }
     case 'pollStop': {
       if (!D().owner || D().owner !== c.user) return err(c, 'Das darf nur der Gründer.');
